@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
-import type { State, Verdict } from "@/lib/core";
+import { salaryIn, salaryOut, type NumField, type State, type Verdict } from "@/lib/core";
 
 export type Update = (fn: (draft: State) => void) => void;
 
@@ -92,4 +92,16 @@ export function Ring({ value, size, tone = "" }: { value: number | null; size: n
   );
 }
 
-export const toNumber = (v: string): number | "" => (v === "" ? "" : Math.max(0, Number(v)));
+/** Edits a stored number in the unit the current language uses. */
+export function NumInput({ field, value, onChange, onKeyDown }: { field: NumField; value: number | ""; onChange: (v: number | "") => void; onKeyDown?: React.KeyboardEventHandler }) {
+  const t = useCopy();
+  const money = field === "budget";
+  return (
+    <input className="large" type="number" inputMode="decimal" min={0} step={money ? t.salary.step : 1} placeholder={money ? t.salary.example : undefined}
+      value={value !== "" && money ? salaryOut(value, t) : value} onKeyDown={onKeyDown}
+      onChange={(e) => {
+        const v = e.target.value === "" ? "" : Math.max(0, Number(e.target.value));
+        onChange(v !== "" && money ? salaryIn(v, t) : v);
+      }} />
+  );
+}

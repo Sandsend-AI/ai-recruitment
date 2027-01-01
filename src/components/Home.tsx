@@ -3,7 +3,7 @@ import { useCopy } from "@/content/CopyProvider";
 import { EASE, Rise } from "./ui";
 
 export function Home({ hasData, onStart, onSample }: { hasData: boolean; onStart: () => void; onSample: () => void }) {
-  const { home } = useCopy();
+  const { home, site } = useCopy();
   return (
     <div className="home">
       <div className="home-copy">
@@ -19,6 +19,7 @@ export function Home({ hasData, onStart, onSample }: { hasData: boolean; onStart
         <Rise delay={0.5} className="row">
           <button className="btn primary hero-btn" onClick={onStart}>{hasData ? home.resume : home.start}<span aria-hidden="true">→</span></button>
           <button className="btn hero-btn" onClick={onSample}>{home.sample}</button>
+          <a className="btn quiet" href={site.href} target="_blank" rel="noopener">{site.label}<span aria-hidden="true">↗</span></a>
         </Rise>
       </div>
       <ol className="home-steps">

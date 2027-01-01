@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
 import { allSubmitted, DIMS, emptyForm, lines, ROLES, type Form, type RoleId } from "@/lib/core";
-import { GuideBar, Rise, Scale, Tag, toNumber, type StepProps } from "./ui";
+import { GuideBar, NumInput, Rise, Scale, Tag, type StepProps } from "./ui";
 
 interface Props extends StepProps {
   onAlign: () => void;
@@ -187,7 +187,7 @@ export function FormStep({ state, update, toast, onAlign, onHome, onImport, onEx
             <div className="grid2">
               {(["budget", "weeks"] as const).map((k) => (
                 <label key={k}><span>{f[k]}</span>
-                  <input className="large" type="number" min={0} value={form[k]} onKeyDown={onEnter} onChange={(e) => { const v = toNumber(e.target.value); setForm((x) => { x[k] = v; }); }} />
+                  <NumInput field={k} value={form[k]} onKeyDown={onEnter} onChange={(v) => setForm((x) => { x[k] = v; })} />
                 </label>
               ))}
             </div>

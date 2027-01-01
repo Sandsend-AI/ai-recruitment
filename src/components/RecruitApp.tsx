@@ -158,7 +158,7 @@ export function RecruitApp() {
           <button className={`btn quiet ai-state ${settings.key ? "on" : ""}`} onClick={() => setShowSettings(true)}><i aria-hidden="true" />{settings.key ? t.ui.aiOn : t.ui.aiOff}</button>
           <details className="menu" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
             <summary className="btn quiet">{t.ui.more}</summary>
-            <div>{menu(t.nav.demo, loadDemo)}{menu(t.nav.import, () => importer.current?.click())}{menu(t.nav.export, exportAll, false)}{menu(t.nav.clear, clear)}</div>
+            <div>{menu(t.nav.demo, loadDemo)}{menu(t.nav.import, () => importer.current?.click())}{menu(t.nav.export, exportAll, false)}{menu(t.nav.clear, clear)}<a href={t.site.href} target="_blank" rel="noopener" onClick={(e) => { e.currentTarget.closest("details")!.open = false; }}>{t.site.label} ↗</a></div>
           </details>
           {/* Data lives in browser storage, so it carries over to the other language. */}
           {!locked && <a className="btn quiet" href={t.lang.href} hrefLang={t.lang.hrefLang} aria-label={t.lang.aria}>{t.lang.label}</a>}

@@ -46,7 +46,7 @@ button { cursor: pointer; } button:disabled { cursor: not-allowed; }
 .ai-state { display: flex; align-items: center; gap: 8px; } .ai-state i { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); } .ai-state.on i { background: var(--good); }
 .menu { position: relative; } .menu summary { list-style: none; } .menu summary::-webkit-details-marker { display: none; }
 .menu > div { position: absolute; right: 0; top: calc(100% + 8px); min-width: 168px; padding: 6px; background: #10213b; border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 20px 50px rgb(0 0 0 / .45); display: grid; }
-.menu > div button { text-align: left; padding: 9px 12px; border-radius: 7px; } .menu > div button:hover:not(:disabled) { background: var(--raised); } .menu > div button:disabled { opacity: .45; }
+.menu > div :is(button, a) { text-align: left; padding: 9px 12px; border-radius: 7px; } .menu > div :is(button, a):hover:not(:disabled) { background: var(--raised); } .menu > div button:disabled { opacity: .45; }
 
 main { max-width: 1180px; margin: 0 auto; padding: 44px clamp(16px, 3vw, 32px) 170px; display: grid; gap: 22px; }
 main > * { min-width: 0; }
@@ -173,7 +173,7 @@ dialog { margin: auto; border: 1px solid var(--line-strong); border-radius: 20px
   .verdict-in { flex-direction: column; align-items: flex-start; gap: 18px; } .segments i { width: 20px; }
 }
 @media (max-width: 520px) {
-  .brand span, .stepper > span { display: none; } .stepper button { padding-right: 10px; gap: 6px; font-size: 14px; } .top-actions .btn { padding: 6px 9px; font-size: 13px; }
+  .brand span, .stepper > span { display: none; } .stepper button { padding-right: 10px; gap: 6px; font-size: 14px; } .brand svg { height: 28px; } .top { column-gap: 10px; } .top-actions { gap: 0; } .top-actions .btn { padding: 6px 7px; font-size: 13px; }
   .ability { flex-direction: column; align-items: flex-start; } .ability-score { text-align: left; } .panel { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {

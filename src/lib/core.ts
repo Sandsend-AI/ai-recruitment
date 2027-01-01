@@ -73,6 +73,11 @@ export const lines = (text: string) => String(text || '').split(/\n|；|;/)
   .map((s) => s.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim()).filter(Boolean);
 export const normalize = (text: unknown) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
 export const allSubmitted = (state: State) => ROLES.every((r) => state.forms[r.id].submitted);
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+/** Stored salary (thousands of CNY) to the unit the current language displays, and back. */
+export const salaryOut = (v: number, t: Copy) => Math.round(v * t.salary.perThousand * 10000) / 10000;
+export const salaryIn = (v: number, t: Copy) => round3(v / t.salary.perThousand);
+export const termText = (field: NumField, v: number, t: Copy) => (field === 'budget' ? t.salary.text(salaryOut(v, t)) : t.weeksText(v));
 const median = (nums: number[]) => [...nums].sort((a, b) => a - b)[Math.floor(nums.length / 2)];
 
 export function buildStandard(state: State): Standard {
@@ -268,8 +273,13 @@ export function alignMessages(state: State, t: Copy): Message[] {
     content: JSON.stringify({
       job: state.job,
       expectations: ROLES.map((r) => {
-        const { submitted, weights, ...rest } = state.forms[r.id];
-        return { role: t.roles[r.id], ...rest, weights: Object.fromEntries(DIMS.map((d) => [t.dims[d.id].name, weights[d.id]])) };
+        const { submitted, weights, budget, weeks, ...rest } = state.forms[r.id];
+        return {
+          role: t.roles[r.id], ...rest,
+          maxMonthlySalary: budget === '' ? '' : termText('budget', budget, t),
+          latestStart: weeks === '' ? '' : termText('weeks', weeks, t),
+          weights: Object.fromEntries(DIMS.map((d) => [t.dims[d.id].name, weights[d.id]])),
+        };
       }),
     }),
   }];

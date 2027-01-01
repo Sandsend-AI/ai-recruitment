@@ -45,6 +45,13 @@ export const zh = {
       { title: "看谁更合适", text: "上传简历，看清楚合适在哪、不合适在哪。" },
     ],
   },
+  site: { label: "访问官网", href: "https://www.sandsend.ai/" },
+  // Salaries are stored in thousands of CNY; each language shows and edits its own natural unit.
+  salary: {
+    perThousand: 0.1, step: 0.1, example: "例如：3.5",
+    figure: (n: number) => String(n), text: (n: number) => `${n} 万元`,
+  },
+  weeksText: (n: number) => `${n} 周内`,
   ui: {
     next: "下一步", back: "上一步", home: "返回首页", more: "更多", required: "必填", optional: "选填",
     aiOff: "AI 未设置", aiOn: "AI 已设置", stepOf: (n: number, total: number) => `第 ${n} / ${total} 题`, ideas: "不知道怎么写？点一下直接添加",
@@ -68,7 +75,7 @@ export const zh = {
     extras: "还有哪些加分和不能接受的？", extrasHint: "都是选填，一行一条。",
     plus: "加分项", plusHint: "有更好，没有也行", plusIdeas: ["有同行业客户资源", "有大公司工作经历"],
     veto: "不能接受", vetoHint: "出现就不录用", vetoIdeas: ["简历内容与事实不符", "不愿意在一线做事"],
-    terms: "薪资和到岗有什么要求？", termsHint: "没有明确想法可以留空。", budget: "月薪最高多少（千元）", weeks: "最晚几周内到岗",
+    terms: "薪资和到岗有什么要求？", termsHint: "没有明确想法可以留空。", budget: "月薪最高多少（万元）", weeks: "最晚几周内到岗",
     guide: ["写下你最想看到的结果", "给 8 项能力打分", "写下硬性条件", "补充加分项和不能接受的情况", "确认薪资和到岗时间，然后提交"],
     submit: "提交，交给下一位", submitLast: "提交，查看差异",
   },
@@ -79,7 +86,7 @@ export const zh = {
     review: "查看完整标准", resume: "继续逐条商定", acceptAll: "剩下的都按建议定",
     weightQ: (dim: string) => `“${dim}”应该有多重要？`, weightHint: "大家的看法差得比较多。点一个数字，定下统一的看重程度。",
     budgetQ: "月薪最高给到多少？", weeksQ: "最晚什么时候到岗？", numHint: "点其中一个，或直接填写商定的数字。",
-    budget: "月薪上限", weeks: "最晚到岗", budgetUnit: "千元", weeksUnit: "周内", blank: "没填",
+    budget: "月薪上限", weeks: "最晚到岗", budgetUnit: "万元", weeksUnit: "周内", blank: "没填",
     reqQ: "这一条要怎么处理？", reqHint: "只有一部分人提出了这个要求，请一起决定。", reqShared: "大家都提到了这一条。", askedBy: (role: string, type: string) => `${role}认为：${type}`,
     reqText: "要求内容，可以直接修改", typeHint: { must: "缺了就不录用", plus: "有更好", veto: "出现就不录用", drop: "这次不考虑" } as Record<ReqType, string>,
     suggest: "建议", decide: "就这么定", decideGuide: "选好后点这里，自动进入下一条",

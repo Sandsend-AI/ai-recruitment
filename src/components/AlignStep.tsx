@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
-import { alignMessages, DIMS, ROLES, type DimId, type NumField, type Requirement, type ReqType, type RoleId, type Standard } from "@/lib/core";
+import { alignMessages, DIMS, ROLES, salaryOut, termText, type DimId, type NumField, type Requirement, type ReqType, type RoleId, type Standard } from "@/lib/core";
 import { chat, type Settings } from "@/lib/services";
-import { GuideBar, Rise, Tag, toNumber, type StepProps } from "./ui";
+import { GuideBar, NumInput, Rise, Tag, type StepProps } from "./ui";
 
 interface Props extends StepProps {
   std: Standard;
@@ -149,7 +149,7 @@ export function AlignStep({ state, std, settings, update, toast, onMatch, onBack
           <div>{[...DIMS].sort((x, y) => std.weights[y.id] - std.weights[x.id]).map((d) => row({ kind: "w", id: d.id }, t.dims[d.id].name,
             <span className="pips" role="img" aria-label={`${std.weights[d.id]} / 5`}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= std.weights[d.id] ? "on" : ""} />)}</span>))}</div>
           <h2>{a.terms}</h2>
-          <div>{NUMBERS.map((k) => row({ kind: "n", id: k }, a[k], <b>{std[k].value === "" ? a.blank : `${std[k].value} ${k === "budget" ? a.budgetUnit : a.weeksUnit}`}</b>))}</div>
+          <div>{NUMBERS.map((k) => row({ kind: "n", id: k }, a[k], <b>{std[k].value === "" ? a.blank : termText(k, std[k].value, t)}</b>))}</div>
         </section>
       </div>
       <section className="panel">
@@ -203,12 +203,12 @@ function Decision({ item, std, state, edit }: { item: Item; std: Standard; state
             const on = v !== "" && std[id].value === v;
             return (
               <button key={r.id} className={`option ${on ? "on" : ""}`} aria-pressed={on} disabled={v === ""} onClick={() => edit((s) => { s[id].value = v; })}>
-                <small>{t.roles[r.id]}</small><b className="figure">{v === "" ? a.blank : v}</b><small>{v !== "" && unit}</small>
+                <small>{t.roles[r.id]}</small><b className="figure">{v === "" ? a.blank : id === "budget" ? t.salary.figure(salaryOut(v, t)) : v}</b><small>{v !== "" && unit}</small>
               </button>
             );
           })}
         </div>
-        <label><span>{a[id]} ({unit})</span><input className="large" type="number" min={0} value={std[id].value} onChange={(e) => { const v = toNumber(e.target.value); edit((s) => { s[id].value = v; }); }} /></label>
+        <label><span>{a[id]} ({unit})</span><NumInput field={id} value={std[id].value} onChange={(v) => edit((s) => { s[id].value = v; })} /></label>
       </>
     );
   }
