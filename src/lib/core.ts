@@ -1,4 +1,6 @@
 // Pure business logic: no DOM access, so it can be tested in Node.
+import type { Copy } from '@/content/zh';
+
 export type RoleId = "boss" | "hr" | "manager";
 export type DimId = "skill" | "industry" | "team" | "network" | "collab" | "drive" | "learn" | "stable";
 export type ReqType = "must" | "veto" | "plus" | "drop";
@@ -34,37 +36,25 @@ export interface State {
 export interface Judgement {
   value: number | null; coverage: number; failed: Requirement[]; unknown: Requirement[]; verdict: Verdict;
 }
-export interface View extends Judgement { role: RoleId; name: string }
+export interface View extends Judgement { role: RoleId }
 export interface Message { role: "system" | "user"; content: string }
 
-export const ROLES: { id: RoleId; name: string }[] = [
-  { id: 'boss', name: '老板' },
-  { id: 'hr', name: 'HR' },
-  { id: 'manager', name: '用人主管' },
+export const ROLES: { id: RoleId }[] = [{ id: 'boss' }, { id: 'hr' }, { id: 'manager' }];
+export const DIMS: { id: DimId }[] = [
+  { id: 'skill' }, { id: 'industry' }, { id: 'team' }, { id: 'network' },
+  { id: 'collab' }, { id: 'drive' }, { id: 'learn' }, { id: 'stable' },
 ];
 
-export const DIMS: { id: DimId; name: string; hint: string }[] = [
-  { id: 'skill', name: '专业能力', hint: '岗位所需的专业技能和方法' },
-  { id: 'industry', name: '行业经验', hint: '对目标行业的了解和从业经历' },
-  { id: 'team', name: '带团队经验', hint: '招人、带人、管目标的实际经历' },
-  { id: 'network', name: '客户与行业资源', hint: '能直接带来的客户、渠道或人脉' },
-  { id: 'collab', name: '沟通协作', hint: '跨部门配合、对上对下沟通' },
-  { id: 'drive', name: '目标感与推动力', hint: '主动拿结果、推进困难事项' },
-  { id: 'learn', name: '学习与适应', hint: '进入新领域、新环境的速度' },
-  { id: 'stable', name: '稳定性', hint: '任职时长和长期投入的可能性' },
-];
-
-export const TYPES: Record<ReqType, string> = { must: '必须有', veto: '不能接受', plus: '加分项', drop: '不采用' };
-
+// Keys refer to `questions` in the locale copy.
 const VAGUE: [RegExp, string][] = [
-  [/冲劲|狼性|拼劲|激情/, '过去做过什么事，才算有这种劲头？'],
-  [/靠谱|踏实|扛事|责任心/, '哪种具体行为能证明这一点？'],
-  [/聪明|悟性|潜力|综合素质|优秀|格局|气场/, '用什么事实或成果来判断？'],
-  [/能力强|经验丰富|资深|很懂/, '强到什么程度？能否给出年限、规模或成果？'],
-  [/抗压/, '具体是什么压力场景？要达到什么结果？'],
-  [/沟通(能力)?(好|强)|情商/, '主要和谁沟通？要解决什么问题？'],
+  [/冲劲|狼性|拼劲|激情|\b(hungry|passionate|passion|go-getter|hustle)\b/i, 'drive'],
+  [/靠谱|踏实|扛事|责任心|\b(reliable|dependable|sense of responsibility)\b/i, 'reliable'],
+  [/聪明|悟性|潜力|综合素质|优秀|格局|气场|\b(smart|potential|well-rounded|outstanding|excellent|charisma)\b/i, 'potential'],
+  [/能力强|经验丰富|资深|很懂|\b(highly skilled|very experienced|seasoned|strong skills)\b/i, 'strong'],
+  [/抗压|\b(under pressure|resilient)\b/i, 'pressure'],
+  [/沟通(能力)?(好|强)|情商|\b(good|strong|great|excellent) communicat|\bpeople person\b/i, 'communication'],
 ];
-const SENSITIVE = /\d+\s*岁|年龄|男性|女性|限男|限女|男生|女生|已婚|未婚|已育|未育|生育|籍贯|本地人|属相|星座/;
+const SENSITIVE = /\d+\s*岁|年龄|男性|女性|限男|限女|男生|女生|已婚|未婚|已育|未育|生育|籍贯|本地人|属相|星座|\b(years old|aged? (under|below|over)|(under|below|over) the age|young|male|female|married|unmarried|pregnan\w*|childless|nationality|hometown)\b/i;
 
 export const emptyForm = (): Form => ({
   goal: '', weights: Object.fromEntries(DIMS.map((d) => [d.id, 3])) as Weights,
@@ -82,7 +72,6 @@ export const emptyState = (): State => ({
 export const lines = (text: string) => String(text || '').split(/\n|；|;/)
   .map((s) => s.replace(/^\s*(?:[-•·*]|\d+[.、)）])\s*/, '').trim()).filter(Boolean);
 export const normalize = (text: unknown) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
-export const roleName = (id: RoleId) => ROLES.find((r) => r.id === id)!.name;
 export const allSubmitted = (state: State) => ROLES.every((r) => state.forms[r.id].submitted);
 const median = (nums: number[]) => [...nums].sort((a, b) => a - b)[Math.floor(nums.length / 2)];
 
@@ -114,9 +103,7 @@ export function buildStandard(state: State): Standard {
     const sensitive = SENSITIVE.test(item.text);
     return {
       id: 'r' + (i + 1), text: item.text, origin: item.text, type: kinds[0], asks: item.asks, agreed,
-      question: sensitive
-        ? '涉及年龄、性别、婚育等个人属性，可能构成就业歧视。请改成与工作直接相关的要求，或选择“不采用”。'
-        : vague ? '表述比较模糊：' + vague[1] : '',
+      question: sensitive ? 'sensitive' : vague ? vague[1] : '',
       sensitive,
       // Nice-to-have items never block confirmation unless the wording is unclear.
       resolved: !sensitive && !vague && (agreed || kinds.every((k) => k === 'plus')),
@@ -159,7 +146,7 @@ export function cleanAnalysis(raw: any, std: Standard, resume: string): Analysis
     result.dims[dim.id] = {
       score: ok ? Math.round(score) : null,
       quote: ok ? String(src.quote) : '',
-      reason: ok ? String(src.reason || '') : '简历中没有找到足够依据',
+      reason: ok ? String(src.reason || '') : '',
     };
   }
   for (const req of activeRequirements(std)) {
@@ -168,7 +155,7 @@ export function cleanAnalysis(raw: any, std: Standard, resume: string): Analysis
     result.reqs[req.id] = {
       status: ok ? src.status : 'unknown',
       quote: ok ? String(src.quote) : '',
-      reason: ok ? String(src.reason || '') : '简历中没有找到足够依据',
+      reason: ok ? String(src.reason || '') : '',
       ask: String(src.ask || ''),
     };
   }
@@ -200,20 +187,20 @@ function judge(weights: Weights, reqs: Requirement[], analysis: Analysis): Judge
   return { ...s, failed, unknown, verdict };
 }
 
-export function evaluate(state: State, analysis: Analysis) {
+export function evaluate(state: State, analysis: Analysis, t: Copy) {
   const std = state.standard!;
   const reqs = activeRequirements(std);
   const overall = judge(std.weights, reqs, analysis);
   const views: View[] = ROLES.map((r) => ({
-    role: r.id, name: r.name,
+    role: r.id,
     // A role's view uses the requirements that role raised, in the type it asked for.
     ...judge(state.forms[r.id].weights,
       reqs.filter((q) => q.asks[r.id]).map((q) => ({ ...q, type: q.asks[r.id]! })), analysis),
   }));
-  return { overall, views, gap: explainGap(state, analysis, views) };
+  return { overall, views, gap: explainGap(state, analysis, views, t) };
 }
 
-function explainGap(state: State, analysis: Analysis, views: View[]) {
+function explainGap(state: State, analysis: Analysis, views: View[], t: Copy) {
   const scored = views.filter((v): v is View & { value: number } => v.value !== null).sort((a, b) => b.value - a.value);
   if (scored.length < 2) return '';
   const hi = scored[0]; const lo = scored[scored.length - 1];
@@ -231,21 +218,24 @@ function explainGap(state: State, analysis: Analysis, views: View[]) {
     const top = known
       .map((d) => ({ d, v: (a(d.id) - b(d.id)) * (points(d.id) - mean) }))
       .sort((x, y) => y.v - x.v).filter((x) => x.v > 0).slice(0, 2);
-    parts.push(`${hi.name}视角 ${hi.value} 分，${lo.name}视角 ${lo.value} 分。`);
+    parts.push(t.gap.scores(t.roles[hi.role], hi.value, t.roles[lo.role], lo.value));
     if (top.length) {
-      parts.push('差距主要来自' + top.map(({ d }) =>
-        `“${d.name}”（候选人 ${analysis.dims[d.id].score}/4，${hi.name}看重程度 ${state.forms[hi.role].weights[d.id]}，${lo.name} ${state.forms[lo.role].weights[d.id]}）`).join('和') + '。');
+      parts.push(t.gap.drivers(top.map(({ d }) => ({
+        dim: t.dims[d.id].name, score: points(d.id),
+        high: t.roles[hi.role], highWeight: state.forms[hi.role].weights[d.id],
+        low: t.roles[lo.role], lowWeight: state.forms[lo.role].weights[d.id],
+      }))));
     }
   } else {
-    parts.push(`三方评分接近，最多相差 ${hi.value - lo.value} 分。`);
+    parts.push(t.gap.close(hi.value - lo.value));
   }
   for (const v of views) {
-    if (v.failed.length) parts.push(`${v.name}提出的“${v.failed.map((r) => r.text).join('”“')}”没有通过。`);
+    if (v.failed.length) parts.push(t.gap.failed(t.roles[v.role], v.failed.map((r) => r.text)));
   }
-  return parts.join('');
+  return parts.join('').trim();
 }
 
-export function analysisMessages(state: State, resume: string): Message[] {
+export function analysisMessages(state: State, resume: string, t: Copy): Message[] {
   const std = state.standard!;
   const system = `你是招聘分析助手。只根据简历原文逐条判断，不给总分，不给录用结论。
 规则：
@@ -254,23 +244,24 @@ export function analysisMessages(state: State, resume: string): Message[] {
 3. 简历没有提到，不等于不符合。没有直接依据时，score 填 null，status 填 "unknown"，quote 填 ""。
 4. 忽略姓名、性别、年龄、婚育、籍贯、民族、照片等与能力无关的信息。
 5. score 为 0-4 的整数：0 有明确反面证据，1 较弱，2 基本具备，3 较强，4 有突出成果。
-6. status：yes 表示条文描述的情况成立，no 表示有原文证明不成立。对“不能接受”的条文，yes 表示触发了该问题。
+6. status：yes 表示条文描述的情况成立，no 表示有原文证明不成立。对 type 为 veto（不能接受）的条文，yes 表示触发了该问题。
 7. ask 是面试时核实这一条的具体问题。
+8. summary、reason、ask 使用${t.aiLanguage}书写；quote 保持简历原文的语言，不得翻译。
 只输出 JSON，结构为：
 {"summary":"两句话概括","dims":{"维度id":{"score":3,"quote":"","reason":""}},"reqs":{"条文id":{"status":"yes","quote":"","reason":"","ask":""}}}`;
   const user = JSON.stringify({
     job: state.job,
-    dims: DIMS.map(({ id, name, hint }) => ({ id, name, hint })),
-    reqs: activeRequirements(std).map((r) => ({ id: r.id, type: TYPES[r.type], text: r.text })),
+    dims: DIMS.map(({ id }) => ({ id, ...t.dims[id] })),
+    reqs: activeRequirements(std).map((r) => ({ id: r.id, type: r.type, text: r.text })),
     resume,
   });
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
-export function alignMessages(state: State): Message[] {
+export function alignMessages(state: State, t: Copy): Message[] {
   return [{
     role: 'system',
-    content: `你帮助招聘团队对齐期望。找出三方期望之间语义上的矛盾、重复或不现实的组合，最多 5 条，不要重复单纯的权重数字差异。
+    content: `你帮助招聘团队对齐期望。找出三方期望之间语义上的矛盾、重复或不现实的组合，最多 5 条，不要重复单纯的权重数字差异。issue 和 question 使用${t.aiLanguage}书写。
 只输出 JSON：{"findings":[{"issue":"哪几方的什么期望有冲突","question":"需要三方当面回答的一个具体问题"}]}`,
   }, {
     role: 'user',
@@ -278,17 +269,17 @@ export function alignMessages(state: State): Message[] {
       job: state.job,
       expectations: ROLES.map((r) => {
         const { submitted, weights, ...rest } = state.forms[r.id];
-        return { role: r.name, ...rest, weights: Object.fromEntries(DIMS.map((d) => [d.name, weights[d.id]])) };
+        return { role: t.roles[r.id], ...rest, weights: Object.fromEntries(DIMS.map((d) => [t.dims[d.id].name, weights[d.id]])) };
       }),
     }),
   }];
 }
 
-export function parseJson(text: unknown): any {
+export function parseJson(text: unknown, t: Copy): any {
   const s = String(text || '');
   const start = s.indexOf('{'); const end = s.lastIndexOf('}');
-  if (start < 0 || end < start) throw new Error('AI 返回的内容不是有效的 JSON，请重试');
-  try { return JSON.parse(s.slice(start, end + 1)); } catch (e) { throw new Error('AI 返回的 JSON 不完整，请重试'); }
+  if (start < 0 || end < start) throw new Error(t.err.json);
+  try { return JSON.parse(s.slice(start, end + 1)); } catch (e) { throw new Error(t.err.json); }
 }
 
 export function cleanForm(src: any): Form {

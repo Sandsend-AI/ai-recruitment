@@ -1,12 +1,12 @@
 // Fictional sample data. Analyses are prewritten, keyed by requirement text.
-import type { DimId, Form, RoleId } from "./core";
+import type { Demo } from "./index";
 
-export const job = {
+const job = {
   title: '华东区销售负责人',
   context: '公司做工厂设备管理软件，华东区现有 6 名销售，去年完成目标的 70%。',
 };
 
-export const forms: Record<RoleId, Form> = {
+const forms: Demo["forms"] = {
   boss: {
     goal: '半年内打开华东制造业大客户，先签下 3 家标杆客户。',
     weights: { skill: 3, industry: 4, team: 2, network: 5, collab: 2, drive: 5, learn: 3, stable: 1 },
@@ -81,7 +81,7 @@ const d = (score: number, quote: string, reason: string) => ({ score, quote, rea
 const r = (status: string, quote: string, reason: string, ask: string) => ({ status, quote, reason, ask });
 const none = (ask: string) => r('unknown', '', '', ask);
 
-export const candidates: { name: string; text: string; analysis: { summary: string; dims: Partial<Record<DimId, unknown>>; reqs: Record<string, unknown> } }[] = [
+const candidates: Demo["candidates"] = [
   {
     name: '周明远', text: zhou,
     analysis: {
@@ -160,3 +160,5 @@ export const candidates: { name: string; text: string; analysis: { summary: stri
     },
   },
 ];
+
+export const demoZh: Demo = { job, forms, candidates };

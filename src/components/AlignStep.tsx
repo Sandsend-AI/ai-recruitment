@@ -1,138 +1,229 @@
 import { useState } from "react";
-import { alignMessages, DIMS, pendingCount, roleName, ROLES, TYPES, type Requirement, type ReqType, type RoleId, type Standard } from "@/lib/core";
+import { useCopy } from "@/content/CopyProvider";
+import { alignMessages, DIMS, ROLES, type DimId, type NumField, type Requirement, type ReqType, type RoleId, type Standard } from "@/lib/core";
 import { chat, type Settings } from "@/lib/services";
-import { Scale, Tag, toNumber, type StepProps } from "./ui";
+import { GuideBar, Rise, Tag, toNumber, type StepProps } from "./ui";
 
 interface Props extends StepProps {
   std: Standard;
   settings: Settings;
   onMatch: () => void;
+  onBack: () => void;
 }
 
-const NUMBERS = [
-  { key: "budget", label: "月薪上限（千元）" },
-  { key: "weeks", label: "最晚到岗（周）" },
-] as const;
+type Item = { kind: "r"; id: string } | { kind: "w"; id: DimId } | { kind: "n"; id: NumField };
+const TYPE_ORDER: ReqType[] = ["must", "plus", "veto", "drop"];
+const NUMBERS: NumField[] = ["budget", "weeks"];
+const same = (a: Item, b: Item) => a.kind === b.kind && a.id === b.id;
+const reqOf = (std: Standard, id: string) => std.requirements.find((r) => r.id === id)!;
 
-export function AlignStep({ state, std, settings, update, toast, onMatch }: Props) {
+// Shared or purely nice-to-have requirements with clear wording never needed a discussion.
+const needsTalk = (r: Requirement) => Boolean(r.question) || !(r.agreed || Object.values(r.asks).every((k) => k === "plus"));
+
+function agenda(std: Standard): Item[] {
+  return [
+    ...std.requirements.filter(needsTalk).map((r): Item => ({ kind: "r", id: r.id })),
+    ...std.weightGaps.map((id): Item => ({ kind: "w", id })),
+    ...NUMBERS.filter((id) => std[id].gap).map((id): Item => ({ kind: "n", id })),
+  ];
+}
+
+function isSettled(std: Standard, item: Item) {
+  if (item.kind === "r") return reqOf(std, item.id).resolved;
+  if (item.kind === "w") return !std.weightGaps.includes(item.id) || std.resolvedWeights.includes(item.id);
+  return std[item.id].resolved;
+}
+
+function settle(std: Standard, item: Item) {
+  if (item.kind === "r") reqOf(std, item.id).resolved = true;
+  else if (item.kind === "w") { if (!std.resolvedWeights.includes(item.id)) std.resolvedWeights.push(item.id); }
+  else std[item.id].resolved = true;
+}
+
+export function AlignStep({ state, std, settings, update, toast, onMatch, onBack }: Props) {
+  const t = useCopy();
+  const a = t.align;
+  const items = agenda(std);
+  const open = items.filter((i) => !isSettled(std, i));
+  const settled = items.length - open.length;
+  const [current, setCurrent] = useState<Item | null>(open[0] ?? null);
   const [checking, setChecking] = useState(false);
-  const left = pendingCount(std);
-  const lock = std.confirmed;
+  const item = std.confirmed ? null : current;
   const edit = (fn: (standard: Standard) => void) => update((s) => { if (s.standard) fn(s.standard); });
-  const editReq = (id: string, fn: (r: Requirement) => void) => edit((d) => fn(d.requirements.find((r) => r.id === id)!));
+  const show = (next: Item | null) => { setCurrent(next); scrollTo(0, 0); };
+  const progress = 0.35 + (items.length ? settled / items.length : 1) * 0.3;
 
-  const confirmReq = (r: Requirement) => {
-    if (r.type !== "drop" && !r.text.trim()) return toast("要求内容不能为空");
-    if (r.sensitive && r.type !== "drop" && r.text === r.origin) return toast("请先改写这条要求，或选择“不采用”");
-    editReq(r.id, (x) => { x.resolved = true; });
+  const decide = () => {
+    if (!item) return;
+    if (item.kind === "r") {
+      const r = reqOf(std, item.id);
+      if (r.type !== "drop" && !r.text.trim()) return toast(t.msg.emptyReq);
+      if (r.sensitive && r.type !== "drop" && r.text === r.origin) return toast(t.msg.rewriteReq);
+    }
+    edit((s) => settle(s, item));
+    const at = items.findIndex((i) => same(i, item));
+    const rest = [...items.slice(at + 1), ...items.slice(0, Math.max(at, 0))].filter((i) => !isSettled(std, i) && !same(i, item));
+    show(rest[0] ?? null);
+  };
+  const acceptAll = () => {
+    if (!confirm(t.msg.acceptConfirm)) return;
+    // Possibly discriminatory requirements always need a human decision.
+    const blocked = open.filter((i) => i.kind === "r" && reqOf(std, i.id).sensitive);
+    edit((s) => open.filter((i) => !blocked.includes(i)).forEach((i) => settle(s, i)));
+    show(blocked[0] ?? null);
   };
   const aiCheck = async () => {
     setChecking(true);
     try {
-      const out = await chat(settings, alignMessages(state));
+      const out = await chat(settings, alignMessages(state, t), t);
       const findings = (Array.isArray(out.findings) ? out.findings : []).slice(0, 5)
         .map((x: { issue?: unknown; question?: unknown }) => ({ issue: String(x?.issue || ""), question: String(x?.question || "") }));
       edit((d) => { d.aiFindings = findings; });
-      if (!findings.length) toast("没有发现其他矛盾");
-    } catch (e) {
-      toast((e as Error).message);
-    }
+      if (!findings.length) toast(t.msg.noFindings);
+    } catch (e) { toast((e as Error).message); }
     setChecking(false);
   };
-  const confirmButton = (ok: boolean, onClick: () => void) =>
-    ok ? <Tag cls="good">已确认</Tag> : <button className="btn small" disabled={lock} onClick={onClick}>确认</button>;
-  const gapTag = (gap: boolean) => (gap ? <Tag cls="warn">有分歧</Tag> : <Tag cls="good">基本一致</Tag>);
 
+  const goals = (
+    <section className={`goals ${item ? "compact" : ""}`} aria-label={a.goals}>
+      <h3>{a.goals}</h3>
+      <div className="grid3">{ROLES.map((r) => <div className="goal" key={r.id}><b>{t.roles[r.id]}</b><p>{state.forms[r.id].goal}</p></div>)}</div>
+    </section>
+  );
+
+  if (item) {
+    return (
+      <>
+        <div className="row between">
+          <div><h1>{a.title}</h1><p className="lead">{a.intro}</p></div>
+          <button className="btn" onClick={() => show(null)}>{a.review}</button>
+        </div>
+        {goals}
+        <div className="decide">
+          <nav className="agenda" aria-label={a.progress(settled, items.length)}>
+            <b>{a.progress(settled, items.length)}</b>
+            {items.map((i) => {
+              const ok = isSettled(std, i);
+              const text = i.kind === "r" ? reqOf(std, i.id).text : i.kind === "w" ? t.dims[i.id].name : a[i.id];
+              return (
+                <button key={i.kind + i.id} className={`${same(i, item) ? "on" : ""} ${ok ? "ok" : ""}`} aria-current={same(i, item)} onClick={() => show(i)}><i aria-hidden="true">{ok ? "✓" : ""}</i><span>{text}</span></button>
+              );
+            })}
+          </nav>
+          <Rise key={item.kind + item.id} className="panel decision"><Decision {...{ item, std, state, edit }} /></Rise>
+        </div>
+        <GuideBar hint={open.length ? `${a.left(open.length)} · ${a.decideGuide}` : a.decideGuide} progress={progress} label={a.decide} onNext={decide}
+          extra={open.length > 1 && <button className="btn quiet" onClick={acceptAll}>{a.acceptAll}</button>} />
+      </>
+    );
+  }
+
+  const row = (i: Item, label: string, value: React.ReactNode) => (
+    <button key={i.kind + i.id} className="std-row" disabled={std.confirmed} onClick={() => show(i)}>
+      <span>{label}</span><span className="row">{!isSettled(std, i) && <Tag cls="warn">{a.open}</Tag>}{value}</span>
+    </button>
+  );
   return (
     <>
-      <div className="head">
-        <h1>{lock ? "统一招聘标准已确认" : left ? `还有 ${left} 处需要三方商定` : "分歧都已处理，可以确认标准"}</h1>
-        <p className="muted">{state.job.title}{state.job.context && ` · ${state.job.context}`}</p>
-      </div>
-      <section className="grid3">
-        {ROLES.map((r) => (
-          <div className="panel" key={r.id}><h3>{r.name}最想解决的问题</h3><p>{state.forms[r.id].goal}</p></div>
-        ))}
-      </section>
-      <section className="panel">
-        <div>
-          <h2>看重程度与条件</h2>
-          <p className="note">看重程度相差 2 分及以上算作分歧。“统一标准”先取中间值，请商量后调整。</p>
-        </div>
-        <div className="scroll">
-          <table>
-            <thead><tr><th>项目</th>{ROLES.map((r) => <th key={r.id}>{r.name}</th>)}<th>状态</th><th>统一标准</th><th /></tr></thead>
-            <tbody>
-              {DIMS.map((d) => {
-                const gap = std.weightGaps.includes(d.id);
-                const ok = !gap || std.resolvedWeights.includes(d.id);
-                return (
-                  <tr key={d.id} className={ok ? "" : "open"}>
-                    <td>{d.name}</td>
-                    {ROLES.map((r) => <td className="num" key={r.id}>{state.forms[r.id].weights[d.id]}</td>)}
-                    <td>{gapTag(gap)}</td>
-                    <td>{lock ? <b>{std.weights[d.id]}</b> : <Scale label={`${d.name}统一标准`} value={std.weights[d.id]} onChange={(n) => edit((s) => { s.weights[d.id] = n; })} />}</td>
-                    <td>{gap && confirmButton(ok, () => edit((s) => { s.resolvedWeights.push(d.id); }))}</td>
-                  </tr>
-                );
-              })}
-              {NUMBERS.map(({ key, label }) => (
-                <tr key={key} className={std[key].resolved ? "" : "open"}>
-                  <td>{label}</td>
-                  {ROLES.map((r) => <td className="num" key={r.id}>{state.forms[r.id][key] === "" ? "未填" : state.forms[r.id][key]}</td>)}
-                  <td>{gapTag(std[key].gap)}</td>
-                  <td><input type="number" min={0} aria-label={`${label}统一标准`} disabled={lock} value={std[key].value} onChange={(e) => { const v = toNumber(e.target.value); edit((s) => { s[key].value = v; }); }} /></td>
-                  <td>{std[key].gap && confirmButton(std[key].resolved, () => edit((s) => { s[key].resolved = true; }))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      <section className="panel">
-        <div>
-          <h2>具体要求</h2>
-          <p className="note">只有一方提出的硬性要求，需要大家决定保留、降为加分项，还是不采用。</p>
-        </div>
-        <div>
-          {!std.requirements.length && <p className="muted">三方都没有填写具体要求。</p>}
-          {std.requirements.map((r) => (
-            <div className="req" key={r.id}>
-              <input aria-label="要求内容" disabled={lock} value={r.text} onChange={(e) => { const v = e.target.value; editReq(r.id, (x) => { x.text = v; }); }} />
-              <select aria-label="要求类型" disabled={lock} value={r.type} onChange={(e) => { const v = e.target.value as ReqType; editReq(r.id, (x) => { x.type = v; }); }}>
-                {Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-              {confirmButton(r.resolved, () => confirmReq(r))}
-              <div className="meta">
-                {(Object.entries(r.asks) as [RoleId, ReqType][]).map(([id, t]) => <span key={id}><b>{roleName(id)}</b>：{TYPES[t]}</span>)}
-                {r.agreed ? <Tag cls="good">多方共识</Tag> : <Tag>未形成共识</Tag>}
-                {r.question && !r.resolved && <span className="question">{r.question}</span>}
+      <Rise>
+        <p className="kicker">{state.job.title}</p>
+        <h1>{std.confirmed ? a.locked : open.length ? a.left(open.length) : a.done}</h1>
+        <p className="lead">{std.confirmed ? a.lockedIntro : a.doneIntro}</p>
+      </Rise>
+      {goals}
+      <div className="grid2">
+        <section className="panel">
+          <h2>{a.reqs}</h2>
+          {TYPE_ORDER.map((type) => {
+            const list = std.requirements.filter((r) => r.type === type);
+            if (type === "drop" && !list.length) return null;
+            return (
+              <div key={type}><h3 className={`type-${type}`}>{t.types[type]}</h3>
+                {list.length ? list.map((r) => row({ kind: "r", id: r.id }, r.text, null)) : <p className="note">{a.none}</p>}
               </div>
+            );
+          })}
+        </section>
+        <section className="panel">
+          <h2>{a.abilities}</h2>
+          <div>{[...DIMS].sort((x, y) => std.weights[y.id] - std.weights[x.id]).map((d) => row({ kind: "w", id: d.id }, t.dims[d.id].name,
+            <span className="pips" role="img" aria-label={`${std.weights[d.id]} / 5`}>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={n <= std.weights[d.id] ? "on" : ""} />)}</span>))}</div>
+          <h2>{a.terms}</h2>
+          <div>{NUMBERS.map((k) => row({ kind: "n", id: k }, a[k], <b>{std[k].value === "" ? a.blank : `${std[k].value} ${k === "budget" ? a.budgetUnit : a.weeksUnit}`}</b>))}</div>
+        </section>
+      </div>
+      <section className="panel">
+        <div className="row between">
+          <div><h3>{a.ai}</h3><p className="note">{a.aiHint}</p></div>
+          <button className="btn" disabled={checking} onClick={aiCheck}>{checking ? a.aiBusy : a.aiRun}</button>
+        </div>
+        {std.aiFindings.length > 0 && <ul>{std.aiFindings.map((x, i) => <li key={i}>{x.issue}<br /><span className="question">{x.question}</span></li>)}</ul>}
+      </section>
+      {std.confirmed
+        ? <GuideBar hint={a.lockedGuide} progress={0.66} label={a.next} onNext={onMatch} extra={<button className="btn quiet" onClick={() => { setCurrent(null); edit((s) => { s.confirmed = false; }); }}>{a.unlock}</button>} />
+        : open.length
+          ? <GuideBar hint={a.left(open.length)} progress={progress} back={{ label: t.ui.back, onClick: onBack }} label={a.resume} onNext={() => show(open[0])} />
+          : <GuideBar hint={a.lockGuide} progress={0.65} back={{ label: t.ui.back, onClick: onBack }} label={a.lock} onNext={() => { edit((s) => { s.confirmed = true; }); onMatch(); }} />}
+    </>
+  );
+}
+
+function Decision({ item, std, state, edit }: { item: Item; std: Standard; state: StepProps["state"]; edit: (fn: (s: Standard) => void) => void }) {
+  const t = useCopy();
+  const a = t.align;
+
+  if (item.kind === "w") {
+    const { id } = item;
+    const tallest = Math.max(...[1, 2, 3, 4, 5].map((n) => ROLES.filter((r) => state.forms[r.id].weights[id] === n).length));
+    return (
+      <>
+        <h2>{a.weightQ(t.dims[id].name)}</h2><p className="muted">{t.dims[id].hint}<br />{a.weightHint}</p>
+        <div className="track" role="group" aria-label={t.dims[id].name}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <div key={n}>
+              <div className="voters" style={{ height: tallest * 32 }}>{ROLES.filter((r) => state.forms[r.id].weights[id] === n).map((r) => <span key={r.id}>{t.roles[r.id]}</span>)}</div>
+              <button aria-pressed={std.weights[id] === n} className={std.weights[id] === n ? "on" : ""} onClick={() => edit((s) => { s.weights[id] = n; })}>{n}</button>
+              <small>{t.form.levels[n - 1]}</small>
             </div>
           ))}
         </div>
-      </section>
-      <section className="panel">
-        <div className="row between">
-          <div>
-            <h2>AI 补充检查</h2>
-            <p className="note">可选。找出文字里隐含的矛盾，会把三方期望发送给 AI 服务商。</p>
-          </div>
-          <button className="btn" disabled={checking} onClick={aiCheck}>{checking ? "检查中…" : "开始检查"}</button>
+      </>
+    );
+  }
+
+  if (item.kind === "n") {
+    const { id } = item;
+    const unit = id === "budget" ? a.budgetUnit : a.weeksUnit;
+    return (
+      <>
+        <h2>{id === "budget" ? a.budgetQ : a.weeksQ}</h2><p className="muted">{a.numHint}</p>
+        <div className="grid3">
+          {ROLES.map((r) => {
+            const v = state.forms[r.id][id];
+            const on = v !== "" && std[id].value === v;
+            return (
+              <button key={r.id} className={`option ${on ? "on" : ""}`} aria-pressed={on} disabled={v === ""} onClick={() => edit((s) => { s[id].value = v; })}>
+                <small>{t.roles[r.id]}</small><b className="figure">{v === "" ? a.blank : v}</b><small>{v !== "" && unit}</small>
+              </button>
+            );
+          })}
         </div>
-        {std.aiFindings.length > 0 && (
-          <ul>{std.aiFindings.map((x, i) => <li key={i}>{x.issue}<br /><span className="question">{x.question}</span></li>)}</ul>
-        )}
-      </section>
-      <div className="row end">
-        {lock ? (
-          <>
-            <button className="btn" onClick={() => edit((s) => { s.confirmed = false; })}>修改标准</button>
-            <button className="btn primary" onClick={onMatch}>去匹配简历</button>
-          </>
-        ) : (
-          <button className="btn primary" disabled={left > 0} onClick={() => { edit((s) => { s.confirmed = true; }); onMatch(); }}>确认统一标准</button>
-        )}
+        <label><span>{a[id]} ({unit})</span><input className="large" type="number" min={0} value={std[id].value} onChange={(e) => { const v = toNumber(e.target.value); edit((s) => { s[id].value = v; }); }} /></label>
+      </>
+    );
+  }
+
+  const r = reqOf(std, item.id);
+  return (
+    <>
+      <h2>{a.reqQ}</h2>
+      <div className="row">{(Object.entries(r.asks) as [RoleId, ReqType][]).map(([id, type]) => <Tag key={id}>{a.askedBy(t.roles[id], t.types[type])}</Tag>)}</div>
+      <label><span>{a.reqText}</span><input className="large" value={r.text} onChange={(e) => { const v = e.target.value; edit((s) => { reqOf(s, r.id).text = v; }); }} /></label>
+      {r.question ? <p className="alert">{t.questions[r.question] ?? r.question}</p> : <p className="muted">{r.agreed ? a.reqShared : a.reqHint}</p>}
+      <div className="options" role="group" aria-label={a.reqQ}>
+        {TYPE_ORDER.map((type) => (
+          <button key={type} className={`option ${r.type === type ? "on" : ""}`} aria-pressed={r.type === type} onClick={() => edit((s) => { reqOf(s, r.id).type = type; })}><b>{t.types[type]}</b><small>{a.typeHint[type]}</small></button>
+        ))}
       </div>
     </>
   );
