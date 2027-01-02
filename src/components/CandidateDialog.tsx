@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
 import { buildReport, isStale, type Analysis, type Candidate, type Point, type Report as ReportData, type Standard, type State } from "@/lib/core";
 import type { Education } from "@/lib/education";
-import { DimScore, statusText } from "./CompareTable";
+import { statusText } from "./CompareTable";
 import { EducationEditor } from "./EducationView";
 import { ProfileSection, RiskSection } from "./ProfileView";
+import { Abilities } from "./Abilities";
 import { Hard, Hourglass, Line, Score, Seg, useModal } from "./ui";
 
 /** The two things to look at for one person, in the same order as the buttons in the list. */
@@ -47,8 +48,8 @@ export function CandidateDialog({ c, side, state, std, running, onSide, onClose,
   const r = fresh && buildReport(state, fresh, t);
   const now: Side = r ? side : "resume";
   const groups: [string, string][][] = [
-    [["result", m.cols.verdict], ["risks", t.risk.title], ["points", m.points], ["evidence", m.evidence]],
-    [["profile", t.profile.title], ["education", t.education.title], ["asks", m.asks]],
+    [["result", m.cols.verdict], ["risks", t.risk.title], ["points", m.points], ["profile", t.profile.title], ["education", t.education.title]],
+    [["abilities", m.radar], ...(std.requirements.length ? [["reqs", t.compare.reqs] as [string, string]] : []), ["asks", m.asks]],
   ];
   const keys = (e: React.KeyboardEvent) => {
     if (!r || e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement).closest("input, textarea, .select, .options")) return;
@@ -79,11 +80,13 @@ export function CandidateDialog({ c, side, state, std, running, onSide, onClose,
               <Contents groups={groups} />
               <div className="person-col">
                 {c.error && <p className="bad" role="alert">{c.error}</p>}
-                <Report c={c} a={fresh} r={r} std={std} />
-              </div>
-              <div className="person-col">
+                <Overview c={c} a={fresh} r={r} />
                 <section {...part("profile")}><ProfileSection profile={fresh.profile} text={c.text} /></section>
                 <div {...part("education")}><EducationEditor list={fresh.education} onChange={onEducation} /></div>
+              </div>
+              <div className="person-col">
+                <section {...part("abilities")}><Abilities dims={fresh.dims} std={std} /></section>
+                {std.requirements.length > 0 && <section {...part("reqs")}><Requirements a={fresh} std={std} /></section>}
                 <section {...part("asks")}><h2>{m.asks}</h2>{r.asks.length ? <ol className="asks">{r.asks.map((x, i) => <li key={i}>{x}</li>)}</ol> : <p className="muted">{m.noAsks}</p>}</section>
               </div>
             </div>
@@ -102,15 +105,10 @@ export function Points({ items, empty }: { items: Point[]; empty: string }) {
   return items.length ? <ul className="plain">{items.map((x, i) => <li key={i}><b>{x.item}</b>{x.reason && <span className="muted"> {x.reason}</span>}</li>)}</ul> : <p className="muted">{empty}</p>;
 }
 
-function Report({ c, a, r, std }: { c: Candidate; a: Analysis; r: ReportData; std: Standard }) {
+/** What to make of this person, most urgent first. */
+function Overview({ c, a, r }: { c: Candidate; a: Analysis; r: ReportData }) {
   const t = useCopy();
   const m = t.match;
-  // What needs attention comes first; within a group the most important stays on top.
-  const tones = ["bad", "warn", "muted", "good"];
-  const reqs = std.requirements.map((q) => { const x = a.reqs[q.id]; const [text, tone] = statusText(q.type, x.status, t); return { q, x, text, tone }; })
-    .sort((x, y) => tones.indexOf(x.tone) - tones.indexOf(y.tone));
-  const count = (...of: string[]) => reqs.filter((x) => of.includes(x.tone)).length;
-  const tally: [string, string, number][] = [[m.no, "bad", count("bad", "warn")], [m.unknown, "muted", count("muted")], [m.yes, "good", count("good")]];
   return (
     <>
       <section {...part("result")} className="fields">
@@ -123,11 +121,23 @@ function Report({ c, a, r, std }: { c: Candidate; a: Analysis; r: ReportData; st
         <section><h2>{m.good}</h2><Points items={r.good} empty={m.noGood} /></section>
         <section><h2>{m.bad}</h2><Points items={r.bad} empty={m.noBad} /></section>
       </div>
-      <section {...part("evidence")}>
-        <div className="heading"><h2>{m.evidence}</h2>{tally.map(([name, tone, n]) => n > 0 && <b key={name} className={tone}>{name} {n}</b>)}</div>
-        {reqs.length > 0 && <ul className="lines">{reqs.map(({ q, x, text, tone }) => <Line key={q.id} tag={text} tone={tone} quote={x.quote}>{q.text}</Line>)}</ul>}
-        {std.dims.length > 0 && <><h3>{t.compare.dims}</h3><ul className="lines">{std.dims.map((id) => <Line key={id} tag={<DimScore value={a.dims[id].score} />} quote={a.dims[id].quote}>{t.dims[id].name}</Line>)}</ul></>}
-      </section>
+    </>
+  );
+}
+
+function Requirements({ a, std }: { a: Analysis; std: Standard }) {
+  const t = useCopy();
+  const m = t.match;
+  // What needs attention comes first; within a group the most important stays on top.
+  const tones = ["bad", "warn", "muted", "good"];
+  const reqs = std.requirements.map((q) => { const x = a.reqs[q.id]; const [text, tone] = statusText(q.type, x.status, t); return { q, x, text, tone }; })
+    .sort((x, y) => tones.indexOf(x.tone) - tones.indexOf(y.tone));
+  const count = (...of: string[]) => reqs.filter((x) => of.includes(x.tone)).length;
+  const tally: [string, string, number][] = [[m.no, "bad", count("bad", "warn")], [m.unknown, "muted", count("muted")], [m.yes, "good", count("good")]];
+  return (
+    <>
+      <div className="heading"><h2>{t.compare.reqs}</h2>{tally.map(([name, tone, n]) => n > 0 && <b key={name} className={tone}>{name} {n}</b>)}</div>
+      <ul className="lines">{reqs.map(({ q, x, text, tone }) => <Line key={q.id} tag={text} tone={tone} quote={x.quote}>{q.text}</Line>)}</ul>
     </>
   );
 }

@@ -6,10 +6,10 @@ const r = (status: string, quote: string, reason: string, ask: string) => ({ sta
 const none = (ask: string) => r("unknown", "", "", ask);
 
 const zhou = `Ming Zhou (fictional candidate)
-Looking for: Head of Sales
+Looking for: Sales Supervisor
 Date of birth: 1995.03
 
-Jun 2024 - present  Hengtuo Automation  Key Account Director
+Jun 2024 - present  Hengtuo Automation  Key Account Manager
 Sole owner of automotive parts clients in the Yangtze River Delta, with no direct reports
 Personally signed CNY 23 million in 2025; largest single contract CNY 12 million
 Long-standing contacts with plant and purchasing heads at 40+ manufacturers
@@ -26,10 +26,10 @@ Handled B2B channels and factory clients
 Sep 2013 - Jun 2017  Soochow University  BEng Mechanical Engineering, full-time`;
 
 const lin = `Ruoxi Lin (fictional candidate)
-Looking for: Regional Sales Lead
+Looking for: Sales Supervisor
 Date of birth: 1994.05
 
-Apr 2020 - present  Yunzhan Software  Sales Manager, East China
+Apr 2020 - present  Yunzhan Software  Sales Supervisor
 Lead a sales team of 8, 5 of whom I hired and trained
 Team met its annual target three years in a row, reaching 118% in 2025
 Set up weekly pipeline reviews and monthly sales forecasts, with forecast error within 10%
@@ -44,11 +44,11 @@ Largest personal contract CNY 3.8 million
 Sep 2012 - Jun 2016  Southeast University  BA Business Administration, full-time`;
 
 const chen = `Yifan Chen (fictional candidate)
-Looking for: Sales Director
+Looking for: Sales Supervisor
 Date of birth: 1996.01
 
-May 2021 - present  Boyue Intelligence  Sales Director
-In charge of all company sales, with significant growth
+May 2021 - present  Boyue Intelligence  Sales Supervisor
+In charge of all group sales, with significant growth
 Took part in presales and negotiations for manufacturing digitalization projects
 Coordinated presales and implementation teams
 
@@ -60,10 +60,10 @@ Sep 2014 - Jun 2018  Binjiang University of Technology (fictional)  BA Marketing
 
 export const demoEn: Demo = {
   job: {
-    title: "Head of Sales, East China",
+    title: "Sales Supervisor",
     jd: `Responsibilities:
-1. Sell our factory equipment management software in East China and lead the current team of 6 to its annual target
-2. Win large manufacturing clients
+1. Lead a sales group of 6 to its quarterly and annual targets for our factory equipment management software
+2. Win manufacturing clients and join the team on key client visits
 
 Requirements:
 1. 3+ years of B2B sales
@@ -74,7 +74,7 @@ Requirements:
       { type: "must", text: "Has directly led a sales team of 5 or more" },
       { type: "plus", text: "Software industry background" },
     ],
-    budget: 35, weeks: 4,
+    budget: 25, weeks: 4,
   },
   items: [
     { dim: "stable" },
@@ -85,7 +85,7 @@ Requirements:
     { dim: "network" },
     { dim: "collab" },
     { type: "must", text: "Has run sales forecasts and pipeline reviews" },
-    { type: "must", text: "Has closed a deal above CNY 10 million" },
+    { type: "must", text: "Has closed a deal above CNY 1 million" },
     { dim: "drive" },
     { type: "plus", text: "Hungry and passionate" },
     { type: "veto", text: "Only manages and avoids meeting clients" },
@@ -94,7 +94,7 @@ Requirements:
     {
       name: "Ming Zhou", text: zhou,
       analysis: {
-        info: {}, periods: [{ kind: "work", name: "Hengtuo Automation", title: "Key Account Director", start: "2024-06", end: "now" }, { kind: "work", name: "Qiheng Industrial Equipment", title: "Senior Sales Manager", start: "2023-03", end: "2024-05" }, { kind: "work", name: "Nuochuan Electromechanical", title: "Sales Manager", start: "2021-10", end: "2023-02" }, { kind: "work", name: "Yuanqiao Bearings", title: "Sales Representative", start: "2017-07", end: "2021-09" }, { kind: "study", name: "Soochow University", title: "BEng Mechanical Engineering", start: "2013-09", end: "2017-06" }],
+        info: {}, periods: [{ kind: "work", name: "Hengtuo Automation", title: "Key Account Manager", start: "2024-06", end: "now" }, { kind: "work", name: "Qiheng Industrial Equipment", title: "Senior Sales Manager", start: "2023-03", end: "2024-05" }, { kind: "work", name: "Nuochuan Electromechanical", title: "Sales Manager", start: "2021-10", end: "2023-02" }, { kind: "work", name: "Yuanqiao Bearings", title: "Sales Representative", start: "2017-07", end: "2021-09" }, { kind: "study", name: "Soochow University", title: "BEng Mechanical Engineering", start: "2013-09", end: "2017-06" }],
         risks: [{ kind: "claim", text: "CNY 23 million signed alone in one year is a lot with no team, so the personal share needs checking", quote: "Personally signed CNY 23 million in 2025", ask: "Which of these contracts did you close on your own, and can you show proof?" }],
         education: [{ school: "Soochow University", official: "苏州大学", major: "Mechanical Engineering", degree: "bachelor", mode: "full", level: "211", batch: "first", reason: "A Project 211 university; this major normally admits in the first tier" }],
         summary: "Excellent at winning large clients, with solid manufacturing contacts. Has always worked alone, has not led a team, and has changed jobs fairly often in recent years.",
@@ -109,7 +109,7 @@ Requirements:
         },
         reqs: {
           "Has manufacturing client contacts": r("yes", "Long-standing contacts with plant and purchasing heads at 40+ manufacturers", "Contacts match the target clients", "Which 3 clients could you move forward within six months, and who decides at each?"),
-          "Has closed a deal above CNY 10 million": r("yes", "largest single contract CNY 12 million", "A clear contract above the threshold", "Which key parts of that deal did you handle yourself?"),
+          "Has closed a deal above CNY 1 million": r("yes", "largest single contract CNY 12 million", "A clear contract well above the threshold", "Which key parts of that deal did you handle yourself?"),
           "Hungry and passionate": r("yes", "Won 2 key clients within 8 months that the company had failed to land for three years", "Has a track record with hard clients", "What was the hardest moment, and how did you solve it?"),
           "Only manages and avoids meeting clients": r("no", "Sole owner of automotive parts clients in the Yangtze River Delta", "Works with clients directly", ""),
           "3+ years of B2B sales": r("yes", "Handled B2B channels and factory clients", "In B2B sales since 2017", ""),
@@ -123,10 +123,10 @@ Requirements:
     {
       name: "Ruoxi Lin", text: lin,
       analysis: {
-        info: {}, periods: [{ kind: "work", name: "Yunzhan Software", title: "Sales Manager, East China", start: "2020-04", end: "now" }, { kind: "work", name: "Yilian Technology", title: "Account Manager", start: "2016-07", end: "2020-03" }, { kind: "study", name: "Southeast University", title: "BA Business Administration", start: "2012-09", end: "2016-06" }],
+        info: {}, periods: [{ kind: "work", name: "Yunzhan Software", title: "Sales Supervisor", start: "2020-04", end: "now" }, { kind: "work", name: "Yilian Technology", title: "Account Manager", start: "2016-07", end: "2020-03" }, { kind: "study", name: "Southeast University", title: "BA Business Administration", start: "2012-09", end: "2016-06" }],
         risks: [],
         education: [{ school: "Southeast University", official: "东南大学", major: "Business Administration", degree: "bachelor", mode: "full", level: "985", batch: "first", reason: "A Project 985 university; this major normally admits in the first tier" }],
-        summary: "Full experience in leading a team and managing the sales process, with a stable work history. Fewer manufacturing clients, and no record of a contract above CNY 10 million.",
+        summary: "Full experience in leading a team and managing the sales process, with a stable work history. Fewer manufacturing clients, so the depth of those contacts needs checking.",
         dims: {
           skill: d(4, "Set up weekly pipeline reviews and monthly sales forecasts", "Has a clear method and measured results"),
           industry: d(2, "about 30% of clients are manufacturers", "Has worked with manufacturers, but not mainly"),
@@ -139,7 +139,7 @@ Requirements:
         },
         reqs: {
           "Has manufacturing client contacts": r("yes", "about 30% of clients are manufacturers", "Has relevant clients, but depth needs checking", "Which decision makers at manufacturers can you contact directly today?"),
-          "Has closed a deal above CNY 10 million": r("no", "Largest personal contract CNY 3.8 million", "Largest personal contract is below the threshold; team deals are not stated", "What was your team's largest contract, and what was your part in it?"),
+          "Has closed a deal above CNY 1 million": r("yes", "Largest personal contract CNY 3.8 million", "Has personally closed a contract above the threshold", "How long did this deal take from first contact to signing, and what was your part?"),
           "Hungry and passionate": r("yes", "Team met its annual target three years in a row", "Has met targets consistently", "In the hardest year, what did you change to reach the target?"),
           "Only manages and avoids meeting clients": r("no", "Personally visit 15+ key clients every month", "Still meets clients in person", ""),
           "3+ years of B2B sales": r("yes", "Sell business management software", "Selling to businesses since 2016", ""),
@@ -153,8 +153,8 @@ Requirements:
     {
       name: "Yifan Chen", text: chen,
       analysis: {
-        info: {}, periods: [{ kind: "work", name: "Boyue Intelligence", title: "Sales Director", start: "2021-05", end: "now" }, { kind: "work", name: "Xinze Software", title: "Sales Manager", start: "2018-03", end: "2021-04" }, { kind: "study", name: "Binjiang University of Technology", title: "BA Marketing", start: "2014-09", end: "2018-06" }],
-        risks: [{ kind: "vague", text: "The title is Sales Director, but there are no sales figures or team size", quote: "In charge of all company sales, with significant growth", ask: "What did sales grow from and to, and how many people were on the team?" }],
+        info: {}, periods: [{ kind: "work", name: "Boyue Intelligence", title: "Sales Supervisor", start: "2021-05", end: "now" }, { kind: "work", name: "Xinze Software", title: "Sales Manager", start: "2018-03", end: "2021-04" }, { kind: "study", name: "Binjiang University of Technology", title: "BA Marketing", start: "2014-09", end: "2018-06" }],
+        risks: [{ kind: "vague", text: "The title is Sales Supervisor, but there are no sales figures or team size", quote: "In charge of all group sales, with significant growth", ask: "What did sales grow from and to, and how many people were on the team?" }],
         education: [{ school: "Binjiang University of Technology", official: "滨江理工大学", major: "Marketing", degree: "bachelor", mode: "full", level: "first", batch: "second", reason: "Mostly first-tier admission, but Marketing admits in the second tier" }],
         summary: "Job level and industry are relevant, but the resume is general. Team size, contract values and sales figures are missing, so key points need checking first.",
         dims: {
@@ -166,7 +166,7 @@ Requirements:
         },
         reqs: {
           "Has manufacturing client contacts": none("Which manufacturers can you contact directly, and at what level?"),
-          "Has closed a deal above CNY 10 million": none("What is the largest contract you have handled, and which part was yours?"),
+          "Has closed a deal above CNY 1 million": none("What is the largest contract you have handled, and which part was yours?"),
           "Hungry and passionate": none("“Significant growth”: from what to what, and what did you do?"),
           "Only manages and avoids meeting clients": none("How many clients did you meet in person last month?"),
           "3+ years of B2B sales": r("yes", "Sold software to small and medium businesses", "Selling to businesses since 2018", ""),

@@ -146,9 +146,9 @@ export function MatchStep({ state, std, settings, update, toast, busy, setBusy, 
         <>
           <div className="row between">
             <div><h1>{m.title(state.job.title)}</h1>{terms.length > 0 && <p className="muted">{terms.join(t.htmlLang === "en" ? ", " : "，")}</p>}</div>
-            {rows.length > 0 && <button className="btn" disabled={running || reading} onClick={choose}>{m.add}</button>}
           </div>
-          {!rows.length ? <button className="drop" disabled={reading} onClick={choose}>{reading ? <span className="waiting" role="status"><Hourglass />{m.reading}</span> : <><b>{m.drop}</b><span className="muted">{m.dropHint}</span></>}</button> : (
+          <button className={`drop ${rows.length ? "slim" : ""}`} disabled={running || reading} onClick={choose}>{reading ? <span className="waiting" role="status"><Hourglass />{m.reading}</span> : <><b><span aria-hidden="true">+ </span>{m.drop}</b><span className="muted">{m.dropHint}</span></>}</button>
+          {rows.length > 0 && (
             <>
               <div className="row picks">
                 {pending.length > 0 && <label className="tick"><input type="checkbox" checked={chosen.length === pending.length} disabled={running} onChange={(e) => pickTodo(e.target.checked)} />{m.pickTodo(pending.length)}</label>}

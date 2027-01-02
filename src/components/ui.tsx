@@ -95,9 +95,13 @@ export function Line({ tag, tone = "", quote, children }: { tag: React.ReactNode
 }
 
 const BAND_CLS = { high: "good", mid: "warn", low: "bad" };
+/** The score inside a ring that is filled to the same share. */
 export function Score({ value }: { value: number | null }) {
   const band = bandOf(value);
-  return <b className={`score ${band ? BAND_CLS[band] : "muted"}`}>{value ?? "—"}</b>;
+  return <b className={`score ${band ? BAND_CLS[band] : "muted"}`}>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" />{Boolean(value) && <circle className="arc" cx="24" cy="24" r="21" pathLength={100} strokeDasharray={`${value} 100`} />}</svg>
+    <span>{value ?? "—"}</span>
+  </b>;
 }
 
 /** The result in one line: how many hard requirements are met. */

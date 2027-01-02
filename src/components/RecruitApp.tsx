@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
-import { buildStandard, emptyState, hasCriteria, restoreState, upgradeState, type State } from "@/lib/core";
+import { buildStandard, emptyState, hasCriteria, isStale, restoreState, upgradeState, type State } from "@/lib/core";
 import type { Settings } from "@/lib/services";
 import { pathOf, screenAt, type Screen } from "@/lib/views";
 import { Logo } from "./brand/Logo";
@@ -135,6 +135,12 @@ function App() {
   const closeMenu = (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.closest("details")!.open = false; };
   const menu = (label: string, onClick: () => void, off = locked, hint = "") => <button disabled={off} onClick={(e) => { closeMenu(e); onClick(); }}>{label}{hint && <small>{hint}</small>}</button>;
   const steps: [Screen, boolean][] = [["job", true], ["needs", Boolean(state.job.title.trim())], ["people", Boolean(state.job.title.trim()) && hasCriteria(std)]];
+  // The job text alone is enough to go on, so requirements only count as done once HR has been past them.
+  const done: Partial<Record<Screen, boolean>> = {
+    job: steps[1][1],
+    needs: steps[2][1] && (screen === "people" || state.items.length > 0 || state.candidates.length > 0),
+    people: state.candidates.length > 0 && state.candidates.every((c) => c.analysis && !isStale(c, std)),
+  };
   const home = screen === "home";
   const hiring = steps.some(([id]) => id === screen);
   const langHref = pathOf(t.lang.href, screen);
@@ -169,7 +175,9 @@ function App() {
       <main>
         {hiring && (
           <nav className="steps" aria-label={t.nav.stepsLabel}>
-            {steps.map(([id, ok], i) => <button key={id} aria-current={screen === id ? "step" : undefined} disabled={locked || !ok} onClick={() => go(id)}><b>{i + 1}</b>{t.nav.steps[i]}</button>)}
+            {steps.map(([id, ok], i) => <button key={id} aria-current={screen === id ? "step" : undefined} disabled={locked || !ok} className={done[id] && screen !== id ? "done" : undefined} onClick={() => go(id)}>
+              <b>{done[id] && screen !== id ? <><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 6.3 2.4 2.4 4.6-5.2" /></svg><span className="sr-only">{t.nav.stepDone}</span></> : i + 1}</b>{t.nav.steps[i]}
+            </button>)}
           </nav>
         )}
         {loaded && home && <Home hasData={hasData} onStart={start} onDemo={() => setShowSample(true)} />}

@@ -4,13 +4,16 @@ import { chat, type Settings } from "@/lib/services";
 import { Select } from "./Select";
 import { useModal } from "./ui";
 
-// Only providers whose endpoints allow direct browser calls (CORS) are listed.
+// Only providers whose endpoints allow direct browser calls (CORS) are listed. The first one is the default.
 export const PRESETS = [
+  { id: "qwen", url: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "deepseek-v4.1-flash" },
   { id: "deepseek", url: "https://api.deepseek.com", model: "deepseek-flash" },
-  { id: "qwen", url: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
   { id: "kimi", url: "https://api.moonshot.cn/v1", model: "" },
   { id: "other", url: "", model: "" },
 ] as const;
+
+/** The key can be typed or pasted in, but not taken out. */
+const block = (e: React.SyntheticEvent) => e.preventDefault();
 
 export function SettingsDialog({ value, onSave, onClose }: { value: Settings; onSave: (s: Settings) => void; onClose: () => void }) {
   const t = useCopy();
@@ -41,7 +44,7 @@ export function SettingsDialog({ value, onSave, onClose }: { value: Settings; on
             onChange={(id) => { const p = PRESETS.find((x) => x.id === id)!; setDraft({ ...draft, baseUrl: p.url, model: p.model }); }} />
         </label>
         {PRESETS[provider].id === "other" && <label>{s.url}<input autoComplete="off" value={draft.baseUrl} onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })} /></label>}
-        <label>API Key<input type="password" autoComplete="off" value={draft.key} onChange={(e) => setDraft({ ...draft, key: e.target.value })} /></label>
+        <label>API Key<input type="password" autoComplete="off" onCopy={block} onCut={block} onDragStart={block} value={draft.key} onChange={(e) => setDraft({ ...draft, key: e.target.value })} /></label>
         <label>{s.model}<input autoComplete="off" placeholder={s.modelHint} value={draft.model} onChange={(e) => setDraft({ ...draft, model: e.target.value })} /></label>
         <small>{s.note}</small>
         {result && <p role="status">{result}</p>}

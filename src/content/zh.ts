@@ -23,7 +23,7 @@ export const zh = {
   types: { must: "必须有", plus: "加分项", veto: "不能接受" } as Record<NeedType, string>,
   bands: { high: "高分", mid: "中等", low: "低分" } as Record<Band, string>,
   nav: {
-    steps: ["岗位", "要求", "候选人"], stepsLabel: "招聘步骤", home: "首页", history: "历史记录",
+    steps: ["岗位", "要求", "候选人"], stepsLabel: "招聘步骤", stepDone: "已完成", home: "首页", history: "历史记录",
     demo: "查看示例", import: "导入招聘文件", importHint: "恢复之前导出的岗位、要求和简历", export: "导出当前招聘", exportHint: "把岗位、要求和简历存成一个文件", clear: "清空当前招聘", settings: "智能配置",
   },
   home: {
@@ -47,7 +47,7 @@ export const zh = {
   footer: {
     slogan: "沙尽之处，AI 抵岸。",
     about: "我们派驻工程师进入企业现场，把分散的数据、流程与模型，连接成真正参与判断与执行的 AI 系统——从一个值钱的业务问题开始，在真实数据上交付，并对结果负责。",
-    use: "使用", company: "沙尘彼岸", rights: "上海沙尘彼岸科技有限公司",
+    use: "使用", company: "沙尘彼岸", rights: "沙尘彼岸 Sandsend",
   },
   site: { label: "公司官网", href: "https://www.sandsend.ai/" },
   // Salaries are stored in thousands of CNY; each language shows and edits its own natural unit.
@@ -79,7 +79,7 @@ export const zh = {
   },
   match: {
     title: (job: string) => `${job}的候选人`,
-    drop: "把简历拖到这里，或点击选择", dropHint: "PDF、Word（docx）、TXT，可以一次选多份", add: "添加简历", back: "上一步：要求",
+    drop: "把简历拖到这里，或点击选择", dropHint: "支持 PDF、Word（docx）、TXT，可以一次选多份。文件在本机读取，点击分析后，文字才会发送给 AI。", add: "添加简历", back: "上一步：要求",
     doAdd: "添加候选人的简历", doAddMore: "再添加一份简历，就可以横向对比", doAnalyze: (n: number) => `还有 ${n} 份待分析，可以勾选几份，也可以全部分析`, doPicked: (n: number) => `已勾选 ${n} 份待分析的简历`, doCompare: (n: number) => `已勾选 ${n} 人`,
     guideSetup: "分析新简历前，先填写 API Key", setup: "智能配置", analyzeN: (n: number) => `分析全部 ${n} 份`, analyzePicked: (n: number) => `分析勾选的 ${n} 份`, analyzeOne: "分析简历", pickTodo: (n: number) => `全选待分析的简历（${n} 份）`, pickDone: (n: number, max: number) => (n > max ? `勾选评分最高的 ${max} 份来对比` : `全选已分析的简历（${n} 份）`), analyzing: (n: number) => `正在分析，还剩 ${n} 份`,
     reading: "正在读取简历…",
@@ -99,7 +99,8 @@ export const zh = {
     good: "优势", noGood: "简历里暂时没有明确依据", bad: "顾虑", noBad: "没有发现明确不符合的地方",
     strong: (dim: string) => `${dim}突出`, weak: (dim: string) => `${dim}偏弱`,
     asks: "面试时可以问什么", noAsks: "没有需要额外核实的问题", askFallback: (req: string) => `请举例说明：${req}`,
-    evidence: "逐条依据", resume: "简历原文", outOf: (n: number) => `${n} / 4`,
+    radar: "能力与期望对比", radarHint: "金色是候选人的能力，满分 4 分；虚线是您的看重程度，越靠外越强、越看重。没有金点的能力，表示简历没提到。", radarPlain: "金色是候选人的能力，满分 4 分，越靠外越强。没有金点的能力，表示简历没提到。",
+    resume: "简历原文", outOf: (n: number) => `${n} / 4`,
   },
   education: {
     title: "学历", school: "学校", major: "专业", none: "简历里没有写学历", missing: "重新分析后显示", edited: "已由 HR 修改",

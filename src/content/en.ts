@@ -24,7 +24,7 @@ export const en: Copy = {
   types: { must: "Must have", plus: "Nice to have", veto: "Deal-breaker" },
   bands: { high: "High", mid: "Medium", low: "Low" },
   nav: {
-    steps: ["Job", "Requirements", "Candidates"], stepsLabel: "Hiring steps", home: "Home", history: "History",
+    steps: ["Job", "Requirements", "Candidates"], stepsLabel: "Hiring steps", stepDone: "Done", home: "Home", history: "History",
     demo: "View sample", import: "Import a hiring file", importHint: "Restore an exported job, requirements and resumes", export: "Export this job", exportHint: "Save the job, requirements and resumes as one file", clear: "Clear this job", settings: "AI settings",
   },
   home: {
@@ -79,7 +79,7 @@ export const en: Copy = {
   },
   match: {
     title: (job) => `Candidates for ${job}`,
-    drop: "Drop resumes here, or click to choose", dropHint: "PDF, Word (docx) or TXT, several at once", add: "Add resumes", back: "Back: requirements",
+    drop: "Drop resumes here, or click to choose", dropHint: "PDF, Word (docx) or TXT, several at once. Files are read on this computer; the text is sent to the AI only when you click analyze.", add: "Add resumes", back: "Back: requirements",
     doAdd: "Add candidates' resumes", doAddMore: "Add one more resume to compare", doAnalyze: (n) => `${resumes(n)} not analyzed. Tick some, or analyze them all`, doPicked: (n) => `${resumes(n)} ticked`, doCompare: (n) => `${n} selected`,
     guideSetup: "Enter your API key before analyzing new resumes", setup: "AI settings", analyzeN: (n) => `Analyze all ${n}`, analyzePicked: (n) => `Analyze ${n} ticked`, analyzeOne: "Analyze", pickTodo: (n) => `Select all not analyzed (${n})`, pickDone: (n, max) => (n > max ? `Tick the top ${max} to compare` : `Select all analyzed (${n})`), analyzing: (n) => `Analyzing, ${n} to go`,
     reading: "Reading the resumes…",
@@ -99,7 +99,8 @@ export const en: Copy = {
     good: "Strengths", noGood: "No clear evidence in the resume yet", bad: "Concerns", noBad: "No clear mismatch found",
     strong: (dim) => `Strong: ${dim}`, weak: (dim) => `Weak: ${dim}`,
     asks: "What you could ask in the interview", noAsks: "Nothing else to verify", askFallback: (req) => `Please give an example: ${req}`,
-    evidence: "Evidence", resume: "Resume text", outOf: (n) => `${n} / 4`,
+    radar: "Abilities and expectations", radarHint: "Gold is the candidate, out of 4; the dashed line is how much you care. Further out means stronger or more important. No gold dot means the resume does not mention it.", radarPlain: "Gold is the candidate, out of 4; further out means stronger. No gold dot means the resume does not mention it.",
+    resume: "Resume text", outOf: (n) => `${n} / 4`,
   },
   education: {
     title: "Education", school: "School", major: "Major", none: "No education in the resume", missing: "Shown after a new analysis", edited: "Corrected by HR",
