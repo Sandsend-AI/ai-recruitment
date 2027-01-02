@@ -7,6 +7,7 @@ const none = (ask: string) => r("unknown", "", "", ask);
 
 const zhou = `Ming Zhou (fictional candidate)
 Looking for: Head of Sales
+Date of birth: 1995.03
 
 Jun 2024 - present  Hengtuo Automation  Key Account Director
 Sole owner of automotive parts clients in the Yangtze River Delta, with no direct reports
@@ -20,10 +21,13 @@ Oct 2021 - Feb 2023  Nuochuan Electromechanical  Sales Manager
 Served factory clients in Suzhou and Wuxi, moving from equipment sales to solution sales
 
 Jul 2017 - Sep 2021  Yuanqiao Bearings  Sales Representative
-Handled B2B channels and factory clients`;
+Handled B2B channels and factory clients
+
+Sep 2013 - Jun 2017  Soochow University  BEng Mechanical Engineering, full-time`;
 
 const lin = `Ruoxi Lin (fictional candidate)
 Looking for: Regional Sales Lead
+Date of birth: 1994.05
 
 Apr 2020 - present  Yunzhan Software  Sales Manager, East China
 Lead a sales team of 8, 5 of whom I hired and trained
@@ -35,10 +39,13 @@ Plan key client rollouts together with product and delivery teams
 
 Jul 2016 - Mar 2020  Yilian Technology  Account Manager
 Learned ERP products from scratch and ranked second in the department by year two
-Largest personal contract CNY 3.8 million`;
+Largest personal contract CNY 3.8 million
+
+Sep 2012 - Jun 2016  Southeast University  BA Business Administration, full-time`;
 
 const chen = `Yifan Chen (fictional candidate)
 Looking for: Sales Director
+Date of birth: 1996.01
 
 May 2021 - present  Boyue Intelligence  Sales Director
 In charge of all company sales, with significant growth
@@ -47,43 +54,49 @@ Coordinated presales and implementation teams
 
 Mar 2018 - Apr 2021  Xinze Software  Sales Manager
 Sold software to small and medium businesses and completed assigned targets
-Moved from education into business software and closed a deal alone within 3 months`;
+Moved from education into business software and closed a deal alone within 3 months
+
+Sep 2014 - Jun 2018  Binjiang University of Technology (fictional)  BA Marketing, full-time`;
 
 export const demoEn: Demo = {
   job: {
     title: "Head of Sales, East China",
-    context: "We make equipment management software for factories. The region has 6 salespeople and hit 70% of target last year.",
+    jd: `Responsibilities:
+1. Sell our factory equipment management software in East China and lead the current team of 6 to its annual target
+2. Win large manufacturing clients
+
+Requirements:
+1. 3+ years of B2B sales
+2. Has directly led a sales team of 5 or more
+3. Software industry background preferred`,
+    needs: [
+      { type: "must", text: "3+ years of B2B sales" },
+      { type: "must", text: "Has directly led a sales team of 5 or more" },
+      { type: "plus", text: "Software industry background" },
+    ],
+    budget: 35, weeks: 4,
   },
-  forms: {
-    boss: {
-      goal: "Open up large manufacturing clients in East China within six months, starting with 3 flagship deals.",
-      weights: { skill: 3, industry: 4, team: 2, network: 5, collab: 2, drive: 5, learn: 3, stable: 1 },
-      must: "Has manufacturing client contacts\nHas closed a deal above CNY 10 million",
-      plus: "Hungry and passionate",
-      veto: "Only manages and avoids meeting clients",
-      budget: 35, weeks: 2, submitted: true,
-    },
-    hr: {
-      goal: "Find someone who will stay at least two years, so we stop refilling this role.",
-      weights: { skill: 3, industry: 3, team: 3, network: 2, collab: 4, drive: 3, learn: 3, stable: 5 },
-      must: "3+ years of B2B sales\nNo more than 2 job changes in the last 5 years",
-      plus: "Software industry background",
-      veto: "",
-      budget: 28, weeks: 6, submitted: true,
-    },
-    manager: {
-      goal: "Develop the current team of 6 and build a steady sales process.",
-      weights: { skill: 5, industry: 3, team: 5, network: 2, collab: 4, drive: 4, learn: 3, stable: 3 },
-      must: "3+ years of B2B sales\nHas directly led a sales team of 5 or more\nHas run sales forecasts and pipeline reviews",
-      plus: "Software industry background",
-      veto: "",
-      budget: 35, weeks: 4, submitted: true,
-    },
-  },
+  items: [
+    { dim: "stable" },
+    { dim: "skill" },
+    { type: "must", text: "Has manufacturing client contacts" },
+    { type: "must", text: "No more than 2 job changes in the last 5 years" },
+    { dim: "team" },
+    { dim: "network" },
+    { dim: "collab" },
+    { type: "must", text: "Has run sales forecasts and pipeline reviews" },
+    { type: "must", text: "Has closed a deal above CNY 10 million" },
+    { dim: "drive" },
+    { type: "plus", text: "Hungry and passionate" },
+    { type: "veto", text: "Only manages and avoids meeting clients" },
+  ],
   candidates: [
     {
       name: "Ming Zhou", text: zhou,
       analysis: {
+        info: {}, periods: [{ kind: "work", name: "Hengtuo Automation", title: "Key Account Director", start: "2024-06", end: "now" }, { kind: "work", name: "Qiheng Industrial Equipment", title: "Senior Sales Manager", start: "2023-03", end: "2024-05" }, { kind: "work", name: "Nuochuan Electromechanical", title: "Sales Manager", start: "2021-10", end: "2023-02" }, { kind: "work", name: "Yuanqiao Bearings", title: "Sales Representative", start: "2017-07", end: "2021-09" }, { kind: "study", name: "Soochow University", title: "BEng Mechanical Engineering", start: "2013-09", end: "2017-06" }],
+        risks: [{ kind: "claim", text: "CNY 23 million signed alone in one year is a lot with no team, so the personal share needs checking", quote: "Personally signed CNY 23 million in 2025", ask: "Which of these contracts did you close on your own, and can you show proof?" }],
+        education: [{ school: "Soochow University", official: "苏州大学", major: "Mechanical Engineering", degree: "bachelor", mode: "full", level: "211", batch: "first", reason: "A Project 211 university; this major normally admits in the first tier" }],
         summary: "Excellent at winning large clients, with solid manufacturing contacts. Has always worked alone, has not led a team, and has changed jobs fairly often in recent years.",
         dims: {
           skill: d(3, "moving from equipment sales to solution sales", "Has solution sales experience, but no sign of managing a sales process"),
@@ -110,6 +123,9 @@ export const demoEn: Demo = {
     {
       name: "Ruoxi Lin", text: lin,
       analysis: {
+        info: {}, periods: [{ kind: "work", name: "Yunzhan Software", title: "Sales Manager, East China", start: "2020-04", end: "now" }, { kind: "work", name: "Yilian Technology", title: "Account Manager", start: "2016-07", end: "2020-03" }, { kind: "study", name: "Southeast University", title: "BA Business Administration", start: "2012-09", end: "2016-06" }],
+        risks: [],
+        education: [{ school: "Southeast University", official: "东南大学", major: "Business Administration", degree: "bachelor", mode: "full", level: "985", batch: "first", reason: "A Project 985 university; this major normally admits in the first tier" }],
         summary: "Full experience in leading a team and managing the sales process, with a stable work history. Fewer manufacturing clients, and no record of a contract above CNY 10 million.",
         dims: {
           skill: d(4, "Set up weekly pipeline reviews and monthly sales forecasts", "Has a clear method and measured results"),
@@ -137,6 +153,9 @@ export const demoEn: Demo = {
     {
       name: "Yifan Chen", text: chen,
       analysis: {
+        info: {}, periods: [{ kind: "work", name: "Boyue Intelligence", title: "Sales Director", start: "2021-05", end: "now" }, { kind: "work", name: "Xinze Software", title: "Sales Manager", start: "2018-03", end: "2021-04" }, { kind: "study", name: "Binjiang University of Technology", title: "BA Marketing", start: "2014-09", end: "2018-06" }],
+        risks: [{ kind: "vague", text: "The title is Sales Director, but there are no sales figures or team size", quote: "In charge of all company sales, with significant growth", ask: "What did sales grow from and to, and how many people were on the team?" }],
+        education: [{ school: "Binjiang University of Technology", official: "滨江理工大学", major: "Marketing", degree: "bachelor", mode: "full", level: "first", batch: "second", reason: "Mostly first-tier admission, but Marketing admits in the second tier" }],
         summary: "Job level and industry are relevant, but the resume is general. Team size, contract values and sales figures are missing, so key points need checking first.",
         dims: {
           skill: d(2, "Took part in presales and negotiations for manufacturing digitalization projects", "Relevant experience; personal contribution unclear"),

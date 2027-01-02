@@ -1,4 +1,4 @@
-import type { DimId, Form, RoleId } from "@/lib/core";
+import type { DimId, Job, Need } from "@/lib/core";
 import { demoEn } from "./demo.en";
 import { demoZh } from "./demo.zh";
 import { en } from "./en";
@@ -7,13 +7,15 @@ import { zh, type Copy } from "./zh";
 export type Locale = "zh" | "en";
 export type { Copy };
 
+type DemoNeed = Omit<Need, "id">;
+
 export interface Demo {
-  job: { title: string; context: string };
-  forms: Record<RoleId, Form>;
+  job: Omit<Job, "needs" | "splitFrom"> & { needs: DemoNeed[] };
+  items: ({ dim: DimId } | DemoNeed)[];
   candidates: {
     name: string;
     text: string;
-    analysis: { summary: string; dims: Partial<Record<DimId, unknown>>; reqs: Record<string, unknown> };
+    analysis: { summary: string; education: unknown[]; info: object; periods: unknown[]; risks: unknown[]; dims: Partial<Record<DimId, unknown>>; reqs: Record<string, unknown> };
   }[];
 }
 

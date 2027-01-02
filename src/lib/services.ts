@@ -1,6 +1,6 @@
 // Resume parsing and model calls. Both run in the browser; there is no backend.
 import type { Copy } from "@/content/zh";
-import { parseJson, type Message } from "./core";
+import { cleanNeeds, jdMessages, parseJson, type Message } from "./core";
 
 export interface Settings { baseUrl: string; model: string; key: string }
 
@@ -14,12 +14,25 @@ async function readPdf(buffer: ArrayBuffer, t: Copy) {
   const task = pdfjs.getDocument({ data: new Uint8Array(buffer), cMapUrl: "/cmaps/", cMapPacked: true });
   try {
     const pdf = await task.promise;
-    const pages: string[] = [];
+    const pages: string[] = []; let hidden = ""; let size = 0;
     for (let i = 1; i <= pdf.numPages; i += 1) {
-      const content = await (await pdf.getPage(i)).getTextContent();
-      pages.push(content.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : "") : "")).join(""));
+      const page = await pdf.getPage(i);
+      const [left, bottom, right, top] = page.view;
+      const content = await page.getTextContent();
+      const shown: string[] = [];
+      for (const it of content.items) {
+        if (!("str" in it)) continue;
+        const [, , c, d, x, y] = it.transform;
+        const unseen = it.str.trim() && (Math.hypot(c, d) < 3 || x > right || x < left - 5 || y > top || y < bottom - 5);
+        if (unseen) hidden += it.str; else shown.push(it.str);
+        if (it.hasEOL) (unseen ? (hidden += "\n") : shown.push("\n"));
+      }
+      pages.push(shown.join("")); size += pages[pages.length - 1].length;
     }
-    return pages.join("\n");
+    // A word or two is a layout leftover; mostly "hidden" text means an unusual but honest file.
+    const few = hidden.replace(/\s/g, "").length < 15;
+    if (!few && hidden.length > size) return { text: `${pages.join("\n")}\n${hidden}` };
+    return { text: pages.join("\n"), hidden: few ? undefined : hidden.trim().slice(0, 5000) };
   } catch (e) {
     if (e instanceof Error && e.name === "PasswordException") throw new Error(t.err.pdfPassword);
     console.error(e);
@@ -27,6 +40,12 @@ async function readPdf(buffer: ArrayBuffer, t: Copy) {
   } finally {
     void task.destroy();
   }
+}
+
+async function readDocx(buffer: ArrayBuffer, t: Copy) {
+  const { default: mammoth } = await import("mammoth");
+  try { return (await mammoth.extractRawText({ arrayBuffer: buffer })).value; }
+  catch (e) { throw new Error(t.err.docx); }
 }
 
 function readTxt(buffer: ArrayBuffer) {
@@ -64,16 +83,14 @@ export async function parseResume(file: File, t: Copy) {
   if (!['pdf', 'docx', 'txt'].includes(ext)) throw new Error(t.err.type);
   if (file.size > MAX_FILE) throw new Error(t.err.size);
   const buffer = await file.arrayBuffer();
-  let text: string;
-  if (ext === 'pdf') text = await readPdf(buffer, t);
-  else if (ext === 'docx') {
-    try { const { default: mammoth } = await import('mammoth'); text = (await mammoth.extractRawText({ arrayBuffer: buffer })).value; }
-    catch (e) { throw new Error(t.err.docx); }
-  } else text = readTxt(buffer);
+  let text: string; let hidden: string | undefined;
+  if (ext === 'pdf') ({ text, hidden } = await readPdf(buffer, t));
+  else if (ext === 'docx') text = await readDocx(buffer, t);
+  else text = readTxt(buffer);
   text = fixRadicals(text).replace(/\u0000/g, '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   if (text.replace(/\s/g, '').length < 30) throw new Error(t.err.scan);
   if (text.length > MAX_TEXT) throw new Error(t.err.long);
-  return text;
+  return { text, hidden: hidden && fixRadicals(hidden) };
 }
 
 function endpoint(baseUrl: string, t: Copy) {
@@ -117,4 +134,10 @@ export async function chat(settings: Settings, messages: Message[], t: Copy) {
   let content: unknown;
   try { content = JSON.parse(res.body).choices[0].message.content; } catch (e) { throw new Error(t.err.format); }
   return parseJson(content, t);
+}
+
+export async function splitJdWithAi(settings: Settings, title: string, jd: string, t: Copy) {
+  const needs = cleanNeeds((await chat(settings, jdMessages(title, jd), t)).items, 20);
+  if (!needs.length) throw new Error(t.err.format);
+  return needs;
 }

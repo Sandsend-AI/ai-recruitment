@@ -1,7 +1,6 @@
-import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
-import { salaryIn, salaryOut, type NumField, type State, type Verdict } from "@/lib/core";
+import { salaryIn, salaryOut, type NumField, type State, bandOf } from "@/lib/core";
 
 export type Update = (fn: (draft: State) => void) => void;
 
@@ -11,94 +10,125 @@ export interface StepProps {
   toast: (message: string) => void;
 }
 
-export const EASE = [0.16, 1, 0.3, 1] as const;
-export const VERDICT_CLS: Record<Verdict, string> = { yes: "good", check: "warn", no: "bad" };
+// ---------------------------------------------------------------- Confirm dialog
 
-export function Tag({ cls = "", children }: { cls?: string; children: React.ReactNode }) {
-  return <span className={`tag ${cls}`}>{children}</span>;
-}
+interface Question { text: string; action: string }
+const ConfirmContext = createContext<(q: Question) => Promise<boolean>>(async () => false);
+/** Resolves to true only when the action button is pressed. */
+export const useConfirm = () => useContext(ConfirmContext);
 
-/** Remount with a new key to play the entrance again. */
-export function Rise({ children, className, delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+export function ConfirmProvider({ children }: { children: React.ReactNode }) {
+  const [asked, setAsked] = useState<(Question & { done: (ok: boolean) => void }) | null>(null);
+  const ask = useCallback((q: Question) => new Promise<boolean>((resolve) => {
+    setAsked({ ...q, done: (ok) => { setAsked(null); resolve(ok); } });
+  }), []);
   return (
-    <motion.div className={className} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay, ease: EASE }}>
+    <ConfirmContext value={ask}>
       {children}
-    </motion.div>
+      {asked && <ConfirmDialog {...asked} />}
+    </ConfirmContext>
   );
 }
 
-export function Scale({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+function ConfirmDialog({ text, action, done }: Question & { done: (ok: boolean) => void }) {
+  const t = useCopy();
+  const dialog = useModal();
   return (
-    <div className="scale" role="group" aria-label={label}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" aria-pressed={n === value} className={n === value ? "on" : n < value ? "under" : ""} onClick={() => onChange(n)}>
-          {n}
-        </button>
-      ))}
+    <dialog ref={dialog} className="confirm" role="alertdialog" aria-labelledby="confirm-text" onCancel={(e) => { e.preventDefault(); done(false); }}>
+      <p id="confirm-text">{text}</p>
+      {/* Cancel comes first so the dialog focuses it. */}
+      <div className="row end">
+        <button className="btn" onClick={() => done(false)}>{t.ui.cancel}</button>
+        <button className="btn primary" onClick={() => done(true)}>{action}</button>
+      </div>
+    </dialog>
+  );
+}
+
+/** Opens a <dialog> as a modal for as long as it is mounted. */
+export function useModal() {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    el?.showModal();
+    return () => el?.close();
+  }, []);
+  return ref;
+}
+
+// ---------------------------------------------------------------- Small pieces
+
+export function Seg<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map(([id, name]) => <button key={id} type="button" aria-pressed={value === id} className={`t-${id}`} onClick={() => onChange(id)}>{name}</button>)}
     </div>
   );
 }
 
-/** The single place that always says what to do next. */
-export function GuideBar({ hint, progress, back, extra, label, onNext, busy }: {
-  hint: string; progress: number; back?: { label: string; onClick: () => void }; extra?: React.ReactNode;
-  label: string; onNext?: () => void; busy?: boolean;
+/** The sand runs down, then the glass turns over. Only transforms, so it stays light on slow computers. */
+export function Hourglass() {
+  return (
+    <svg className="hourglass" viewBox="0 0 24 24" aria-hidden="true">
+      <path className="sand-top" d="M7 3.5h10l-5 8z" /><path className="sand-low" d="M12 12.5 17 20.5H7z" />
+      <path className="glass" d="M5 2.5h14M5 21.5h14M6.5 2.5v3.2c0 2.8 4.3 4.3 4.3 6.3s-4.3 3.5-4.3 6.3v3.2M17.5 2.5v3.2c0 2.8-4.3 4.3-4.3 6.3s4.3 3.5 4.3 6.3v3.2" />
+    </svg>
+  );
+}
+
+/** Background information behind an exclamation mark. Opens on hover, tap or keyboard focus. */
+export function Note({ children }: { children: string }) {
+  const t = useCopy();
+  const id = useId();
+  return <span className="note"><button type="button" aria-label={t.ui.note} aria-describedby={id}>!</button><span id={id} role="tooltip">{children}</span></span>;
+}
+
+/** One finding: a tag to scan, a short text, and the words from the resume one click away. Bad news starts open. */
+export function Line({ tag, tone = "", quote, children }: { tag: React.ReactNode; tone?: string; quote?: string; children: React.ReactNode }) {
+  const m = useCopy().match;
+  const row = <><b className={tone}>{tag}</b><span>{children}</span></>;
+  return (
+    <li>
+      {quote ? <details open={tone === "bad"}><summary>{row}<small><span>{m.showQuote}</span><span>{m.hide}</span></small></summary><blockquote>{quote}</blockquote></details> : <div>{row}</div>}
+    </li>
+  );
+}
+
+const BAND_CLS = { high: "good", mid: "warn", low: "bad" };
+export function Score({ value }: { value: number | null }) {
+  const band = bandOf(value);
+  return <b className={`score ${band ? BAND_CLS[band] : "muted"}`}>{value ?? "—"}</b>;
+}
+
+/** The result in one line: how many hard requirements are met. */
+export function Hard({ passed, hard }: { passed: number; hard: number }) {
+  return <span className={`hard ${hard > 0 && passed === hard ? "good" : ""}`}>{useCopy().match.hardOf(passed, hard)}</span>;
+}
+
+/** Fixed at the bottom: where HR is and what to do here, then the one way forward. */
+export function ActionBar({ step, back, hint, extra, label, onNext, disabled, busy }: {
+  step?: number; back?: { label: string; onClick: () => void }; hint?: string; extra?: React.ReactNode; label: string; onNext?: () => void; disabled?: boolean; busy?: boolean;
 }) {
   const t = useCopy();
   return (
-    <div className="guide" role="region" aria-label={t.ui.next}>
-      <div className="guide-track"><i style={{ width: `${Math.round(progress * 100)}%` }} /></div>
-      <div className="guide-in">
-        <div className="guide-hint"><span className="pulse" /><div><small>{t.ui.next}</small><b aria-live="polite">{hint}</b></div></div>
-        <div className="guide-actions">
-          {back && <button className="btn quiet" onClick={back.onClick}>{back.label}</button>}
-          {extra}
-          <button className="btn primary big-btn" disabled={busy} onClick={onNext}>{label}{!busy && <span aria-hidden="true">→</span>}</button>
-        </div>
+    <div className="bar">
+      <div className="bar-in">
+        {back && <button className="btn quiet" onClick={back.onClick}>{back.label}</button>}
+        <p className="bar-hint" aria-live="polite">{step && <b>{t.ui.step(step)}</b>}{hint && <span>{hint}</span>}</p>
+        {extra}
+        <button className="btn primary" disabled={disabled || busy} onClick={onNext}>{busy && <Hourglass />}{label}</button>
       </div>
     </div>
   );
 }
 
-function Counter({ to }: { to: number }) {
-  const reduce = useReducedMotion();
-  const [v, setV] = useState(0);
-  useEffect(() => {
-    if (reduce) { setV(to); return; }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const p = Math.min(1, Math.max(0, (now - start) / 1200));
-      setV(Math.round(to * (1 - (1 - p) ** 4)));
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [to, reduce]);
-  return <>{v}</>;
-}
-
-export function Ring({ value, size, tone = "" }: { value: number | null; size: number; tone?: string }) {
-  return (
-    <div className={`score-ring ${tone}`} style={{ width: size, height: size }} role="img" aria-label={value === null ? "—" : `${value} / 100`}>
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="44" />
-        {value !== null && (
-          <motion.circle className="arc" cx="50" cy="50" r="44" initial={{ pathLength: 0 }} animate={{ pathLength: value / 100 }} transition={{ duration: 1.3, ease: EASE }} />
-        )}
-      </svg>
-      <span aria-hidden="true" style={{ fontSize: size * 0.32 }}>{value === null ? "—" : <Counter to={value} />}</span>
-    </div>
-  );
-}
-
 /** Edits a stored number in the unit the current language uses. */
-export function NumInput({ field, value, onChange, onKeyDown }: { field: NumField; value: number | ""; onChange: (v: number | "") => void; onKeyDown?: React.KeyboardEventHandler }) {
+export function NumInput({ field, value, onChange }: { field: NumField; value: number | ""; onChange: (v: number | "") => void }) {
   const t = useCopy();
   const money = field === "budget";
   return (
-    <input className="large" type="number" inputMode="decimal" min={0} step={money ? t.salary.step : 1} placeholder={money ? t.salary.example : undefined}
-      value={value !== "" && money ? salaryOut(value, t) : value} onKeyDown={onKeyDown}
+    <input type="number" inputMode="decimal" min={0} step={money ? t.salary.step : 1} placeholder={money ? t.salary.example : undefined}
+      value={value !== "" && money ? salaryOut(value, t) : value}
       onChange={(e) => {
         const v = e.target.value === "" ? "" : Math.max(0, Number(e.target.value));
         onChange(v !== "" && money ? salaryIn(v, t) : v);

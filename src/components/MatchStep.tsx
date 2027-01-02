@@ -1,10 +1,17 @@
 import { useRef, useState } from "react";
 import { demos, type Copy } from "@/content";
 import { useCopy } from "@/content/CopyProvider";
-import { activeRequirements, analysisMessages, cleanAnalysis, DIMS, evaluate, signature, type Analysis, type Candidate, type Requirement, type Standard, type State, type Status } from "@/lib/core";
+import { analysisMessages, bandOf, buildReport, cleanAnalysis, isStale, newId, termText, toColumn, toRecord, type Candidate, type Report, type Standard, type State, type Band } from "@/lib/core";
+import { keepEdits, type Education } from "@/lib/education";
+import { saveRecord, updateEducation } from "@/lib/history";
+import { cleanName, findName } from "@/lib/name";
+import { splitOrders } from "@/lib/profile";
 import { chat, parseResume, type Settings } from "@/lib/services";
-import { Radar } from "./Radar";
-import { GuideBar, Ring, Rise, Tag, VERDICT_CLS, type StepProps } from "./ui";
+import { CandidateDialog, type Side } from "./CandidateDialog";
+import { CompareTable, PICK_MAX } from "./CompareTable";
+import { EducationCell } from "./EducationView";
+import { RiskCell } from "./ProfileView";
+import { ActionBar, Hard, Hourglass, Score, Seg, useConfirm, type StepProps } from "./ui";
 
 interface Props extends StepProps {
   std: Standard;
@@ -12,235 +19,180 @@ interface Props extends StepProps {
   busy: string[];
   setBusy: React.Dispatch<React.SetStateAction<string[]>>;
   onSettings: () => void;
+  onBack: () => void;
 }
 
-export const newId = () => crypto.randomUUID();
-const isStale = (c: Candidate, std: Standard) => Boolean(c.analysis) && c.signature !== signature(std);
-
-async function analyzeOne(c: Candidate, state: State, std: Standard, settings: Settings, t: Copy): Promise<Partial<Candidate>> {
+async function analyzeOne(c: Candidate, state: State, std: Standard, settings: Settings, t: Copy) {
   // Without a key, samples use prewritten results. Search both locales: the page language may have changed since loading.
   const sample = !settings.key && c.demo ? Object.values(demos).flatMap((x) => x.candidates).find((d) => d.name === c.demo) : undefined;
-  // Samples resolve instantly; hold briefly so the scanning state is visible.
-  if (sample) await new Promise((done) => setTimeout(done, 900));
   const raw = sample
-    ? { ...sample.analysis, reqs: Object.fromEntries(activeRequirements(std).map((r) => [r.id, sample.analysis.reqs[r.origin]])) }
-    : await chat(settings, analysisMessages(state, c.text, t), t);
-  return { analysis: cleanAnalysis(raw, std, c.text), signature: signature(std), source: sample ? "demo" : "ai", error: "" };
+    ? { ...sample.analysis, reqs: Object.fromEntries(std.requirements.map((r) => [r.id, sample.analysis.reqs[r.text]])) }
+    : await chat(settings, analysisMessages(state, splitOrders(c.text).clean, t), t);
+  return { name: (!sample && cleanName(raw?.info?.name, c.text)) || c.name, analysis: cleanAnalysis(raw, std, c.text, c.hidden), source: sample ? "demo" as const : "ai" as const, error: "" };
 }
 
-export function MatchStep({ state, std, settings, update, toast, busy, setBusy, onSettings }: Props) {
+export function MatchStep({ state, std, settings, update, toast, busy, setBusy, onSettings, onBack }: Props) {
   const t = useCopy();
   const m = t.match;
-  const [selected, setSelected] = useState<string | null>(null);
+  const ask = useConfirm();
+  const [opened, setOpened] = useState<{ id: string; side: Side } | null>(null);
+  const [picks, setPicks] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const [filter, setFilter] = useState<Band | "all">("all");
+  const [down, setDown] = useState(true);
   const [over, setOver] = useState(false);
+  const [reading, setReading] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
-  const ranked = state.candidates
-    .map((c) => ({ c, r: c.analysis && !isStale(c, std) ? evaluate(state, c.analysis, t).overall : null }))
-    .sort((a, b) => (b.r?.value ?? -1) - (a.r?.value ?? -1));
-  const pending = state.candidates.filter((c) => !c.analysis || isStale(c, std));
+  const rows = state.candidates.map((c) => ({ c, r: c.analysis && !isStale(c, std) ? buildReport(state, c.analysis, t) : null }));
+  // Resumes without a score always stay at the bottom.
+  const ranked = [...rows].sort((a, b) => {
+    const x = a.r?.overall.value ?? null; const y = b.r?.overall.value ?? null;
+    return x === null || y === null ? Number(x === null) - Number(y === null) : down ? y - x : x - y;
+  });
+  const shown = ranked.filter((x) => filter === "all" || (x.r && bandOf(x.r.overall.value) === filter));
+  const picked = ranked.filter((x) => x.r && picks.includes(x.c.id));
+  const pending = rows.filter((x) => !x.r).map((x) => x.c);
   const running = busy.length > 0;
-  // While a batch runs, follow the resume being checked.
-  const current = state.candidates.find((c) => c.id === (running ? busy[0] : selected)) ?? ranked[0]?.c;
-  const needsKey = !settings.key && pending.some((c) => !c.demo);
+  const chosen = pending.filter((c) => picks.includes(c.id));
+  const targets = chosen.length ? chosen : pending;
+  const needsKey = !settings.key && targets.some((c) => !c.demo);
+  const open = state.candidates.find((c) => c.id === opened?.id);
+  const patch = (id: string, change: Partial<Candidate>) => update((s) => { const c = s.candidates.find((x) => x.id === id); if (c) Object.assign(c, change); });
 
   const analyze = async (list: Candidate[]) => {
     setBusy(list.map((c) => c.id));
+    setPicks((ids) => ids.filter((id) => !list.some((c) => c.id === id)));
     for (const c of list) {
-      let patch: Partial<Candidate>;
-      try { patch = await analyzeOne(c, state, std, settings, t); } catch (e) { patch = { error: (e as Error).message }; }
-      update((s) => { const target = s.candidates.find((x) => x.id === c.id); if (target) Object.assign(target, patch); });
+      try {
+        const done = await analyzeOne(c, state, std, settings, t);
+        done.analysis.education = keepEdits(done.analysis.education ?? [], c.analysis?.education);
+        patch(c.id, done);
+        if (done.source === "ai") await saveRecord(toRecord({ ...c, name: done.name }, state, done.analysis, t)).catch((e) => { console.error(e); toast(t.history.saveFailed); });
+      } catch (e) { patch(c.id, { error: (e as Error).message }); }
       setBusy((ids) => ids.filter((id) => id !== c.id));
     }
-    setSelected(list.length === 1 ? list[0].id : null);
   };
   const addFiles = async (files: File[]) => {
-    if (!files.length || running) return;
+    if (!files.length || running || reading) return;
+    setReading(true);
     const added: Candidate[] = [];
     const failed: string[] = [];
     for (const file of files) {
       try {
-        added.push({ id: newId(), name: file.name.replace(/\.[^.]+$/, ""), text: await parseResume(file, t), analysis: null, error: "" });
+        const resume = await parseResume(file, t);
+        added.push({ id: newId(), name: findName(resume.text, file.name) || file.name.replace(/\.[^.]+$/, ""), named: true, ...resume, analysis: null, error: "" });
       } catch (e) { failed.push(t.msg.fileError(file.name, (e as Error).message)); }
     }
-    if (added.length) {
-      update((s) => { s.candidates.push(...added); });
-      setSelected(added[added.length - 1].id);
-    }
+    setReading(false);
+    if (added.length) { update((s) => { s.candidates.push(...added); }); setFilter("all"); }
     toast(failed.length ? failed.join("; ") : t.msg.filesRead(added.length));
   };
-  const remove = (c: Candidate) => {
-    if (confirm(t.msg.removeConfirm)) update((s) => { s.candidates = s.candidates.filter((x) => x.id !== c.id); });
+  const remove = async (c: Candidate) => {
+    if (!(await ask(t.ask.remove(c.name)))) return;
+    setOpened(null);
+    update((s) => { s.candidates = s.candidates.filter((x) => x.id !== c.id); });
   };
-  const nextPerson = () => {
-    const i = ranked.findIndex((x) => x.c.id === current?.id);
-    setSelected(ranked[(i + 1) % ranked.length].c.id);
-    scrollTo({ top: 0, behavior: "smooth" });
+  const setEducation = (c: Candidate, education: Education[]) => {
+    patch(c.id, { analysis: { ...c.analysis!, education } });
+    if (c.source === "ai") updateEducation(c.id, education).catch((e) => { console.error(e); toast(t.history.saveFailed); });
   };
-  const status = (c: Candidate, r: (typeof ranked)[number]["r"]) => {
-    if (busy.includes(c.id)) return <Tag>{m.busy}</Tag>;
-    if (c.error) return <Tag cls="bad">{m.failed}</Tag>;
-    if (isStale(c, std)) return <Tag cls="warn">{m.stale}</Tag>;
-    return r ? <Tag cls={VERDICT_CLS[r.verdict]}>{t.verdicts[r.verdict]}</Tag> : <Tag>{m.todo}</Tag>;
+  const pick = (id: string) => setPicks((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  const pickTodo = (on: boolean) => {
+    setFilter("all");
+    setPicks((ids) => [...ids.filter((id) => !pending.some((c) => c.id === id)), ...(on ? pending.map((c) => c.id) : [])]);
   };
+  // Best matches first, within the current filter.
+  const done = shown.filter((x) => x.r).map((x) => x.c.id).slice(0, PICK_MAX);
+  const allDone = done.length > 0 && done.every((id) => picks.includes(id));
+  const pickDone = (on: boolean) => setPicks((ids) => [...ids.filter((id) => pending.some((c) => c.id === id)), ...(on ? done : [])]);
+  const compare = () => { setComparing(true); scrollTo(0, 0); };
+  const start = (c: Candidate) => (!settings.key && !c.demo ? onSettings() : void analyze([c]));
   const choose = () => picker.current?.click();
-  const scanning = current ? busy.includes(current.id) : false;
+
+  const status = (c: Candidate, r: Report | null) => {
+    // Resumes are analyzed one after another.
+    if (busy[0] === c.id) return <span className="working"><Hourglass />{m.busy}</span>;
+    if (busy.includes(c.id)) return <span className="muted">{m.todo}</span>;
+    if (c.error) return <span className="bad">{m.failed}</span>;
+    if (r) return <Hard {...r} />;
+    return <span className={c.analysis ? "warn" : "muted"}>{c.analysis ? m.stale : m.todo}</span>;
+  };
+
+  const terms = (["budget", "weeks"] as const).flatMap((k) => { const v = state.job[k]; return v === "" ? [] : [termText(k, v, t)]; });
+  const back = { label: m.back, onClick: onBack };
+  const clear = <button className="btn quiet" onClick={() => setPicks([])}>{m.unpick}</button>;
+  const bar = running ? <ActionBar step={3} hint={m.analyzing(busy.length)} label={m.busy} busy />
+    : reading ? <ActionBar step={3} hint={m.reading} label={m.add} busy />
+    : comparing ? null
+      : chosen.length ? <ActionBar step={3} back={back} hint={needsKey ? m.guideSetup : m.doPicked(chosen.length)} extra={<>{clear}{picked.length > 1 && <button className="btn" onClick={compare}>{m.compareN(picked.length)}</button>}</>} label={needsKey ? m.setup : m.analyzePicked(chosen.length)} onNext={() => (needsKey ? onSettings() : void analyze(chosen))} />
+      : picked.length > 1 ? <ActionBar step={3} back={back} hint={m.doCompare(picked.length)} extra={clear} label={m.compareN(picked.length)} onNext={compare} />
+        : needsKey ? <ActionBar step={3} back={back} hint={m.guideSetup} label={m.setup} onNext={onSettings} />
+          : pending.length ? <ActionBar step={3} back={back} hint={m.doAnalyze(pending.length)} label={m.analyzeN(pending.length)} onNext={() => analyze(pending)} />
+            : rows.length > 1 ? <ActionBar step={3} back={back} hint={m.pickHint} label={t.compare.title} disabled />
+              : <ActionBar step={3} back={back} hint={rows.length ? m.doAddMore : m.doAdd} label={m.add} onNext={choose} />;
 
   return (
-    <div className="stack" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
+    <div className={`page ${over ? "over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false); }}
       onDrop={(e) => { e.preventDefault(); setOver(false); void addFiles([...e.dataTransfer.files]); }}>
-      <div><h1>{m.heading}</h1><p className="lead">{m.sub(state.job.title)}</p></div>
       <input ref={picker} type="file" hidden multiple accept=".pdf,.docx,.txt" onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; void addFiles(files); }} />
-      <button className={`drop ${over ? "over" : ""} ${current ? "slim" : ""}`} disabled={running} onClick={choose}>
-        <b>+ {m.drop}</b><span className="note">{m.dropHint}</span>
-      </button>
-      {current && (
-        <div className="cand-layout">
-          <div className="cand-list">
-            {ranked.map(({ c, r }) => (
-              <button key={c.id} className={`cand ${c.id === current.id ? "on" : ""}`} aria-pressed={c.id === current.id} disabled={running} onClick={() => setSelected(c.id)}>
-                <span><b>{c.name}</b>{status(c, r)}</span>
-                {r && <Ring value={r.value} size={48} tone={VERDICT_CLS[r.verdict]} />}
-              </button>
-            ))}
+      {comparing && picked.length > 1 ? (
+        <CompareTable columns={picked.map(({ c, r }) => toColumn({ id: c.id, name: c.name, value: r!.overall.value, order: std.dims, requirements: std.requirements, analysis: c.analysis! }))}
+          onBack={() => setComparing(false)} onOpen={(id) => setOpened({ id, side: "analysis" })} />
+      ) : (
+        <>
+          <div className="row between">
+            <div><h1>{m.title(state.job.title)}</h1>{terms.length > 0 && <p className="muted">{terms.join(t.htmlLang === "en" ? ", " : "，")}</p>}</div>
+            {rows.length > 0 && <button className="btn" disabled={running || reading} onClick={choose}>{m.add}</button>}
           </div>
-          <Detail key={`${current.id}-${scanning}`} c={current} state={state} std={std} scanning={scanning}>
-            {current.error && <p className="error">{current.error}</p>}
-            <div className="row">
-              <button className="btn small" disabled={running} onClick={() => (!settings.key && !current.demo ? onSettings() : analyze([current]))}>{current.analysis ? m.again : m.analyze}</button>
-              <button className="btn small quiet" disabled={running} onClick={() => remove(current)}>{m.remove}</button>
-            </div>
-          </Detail>
-        </div>
-      )}
-      {running ? <GuideBar hint={m.guideBusy} progress={0.7 + 0.3 * (1 - pending.length / state.candidates.length)} label={m.busy} busy />
-        : !current ? <GuideBar hint={m.guideEmpty} progress={0.68} label={m.pick} onNext={choose} />
-          : needsKey ? <GuideBar hint={m.guideSetup} progress={0.72} label={m.setup} onNext={onSettings} />
-            : pending.length ? <GuideBar hint={m.guideRun(pending.length)} progress={0.75} label={m.analyzeN(pending.length)} onNext={() => analyze(pending)} />
-              : <GuideBar hint={m.guideDone} progress={1} extra={ranked.length > 1 && <button className="btn quiet" onClick={choose}>{m.addMore}</button>}
-                label={ranked.length > 1 ? m.nextPerson : m.addMore} onNext={ranked.length > 1 ? nextPerson : choose} />}
-    </div>
-  );
-}
-
-function reqTag(r: Requirement, s: Status, { match: m }: Copy): [string, string] {
-  if (r.type === "veto") return s === "yes" ? [m.hit, "bad"] : s === "no" ? [m.notHit, "good"] : [m.notSeen, ""];
-  return s === "yes" ? [m.yes, "good"] : s === "no" ? [m.no, r.type === "must" ? "bad" : "warn"] : [m.unknown, "warn"];
-}
-
-function List({ items, empty, cls = "" }: { items: string[]; empty: string; cls?: string }) {
-  return items.length ? <ul className={cls}>{items.map((x, i) => <li key={i}>{x}</li>)}</ul> : <p className="muted">{empty}</p>;
-}
-
-function Detail({ c, state, std, scanning, children }: { c: Candidate; state: State; std: Standard; scanning: boolean; children: React.ReactNode }) {
-  const m = useCopy().match;
-  if (scanning) {
-    return <div className="panel scan" role="status"><b>{m.scanning} · {c.name}</b><pre aria-hidden="true">{c.text}</pre><i aria-hidden="true" /></div>;
-  }
-  if (!c.analysis || isStale(c, std)) {
-    return (
-      <div className="detail">
-        <section className="panel"><h2>{c.name}</h2><p className="muted">{c.analysis ? m.staleNote : m.notYet}</p>{children}</section>
-        <details className="panel"><summary>{m.resume}</summary><pre>{c.text}</pre></details>
-      </div>
-    );
-  }
-  return <Report c={c} a={c.analysis} state={state} std={std}>{children}</Report>;
-}
-
-const TABS = ["why", "asks", "evidence", "resume"] as const;
-
-function Report({ c, a, state, std, children }: { c: Candidate; a: Analysis; state: State; std: Standard; children: React.ReactNode }) {
-  const t = useCopy();
-  const m = t.match;
-  const [tab, setTab] = useState<(typeof TABS)[number]>("why");
-  const { overall: o, views, gap } = evaluate(state, a, t);
-  const reqs = activeRequirements(std);
-  const good: string[] = [];
-  const bad: string[] = [];
-  for (const r of reqs) {
-    const { status, reason } = a.reqs[r.id];
-    if (r.type !== "veto" && status === "yes") good.push(m.because(r.text, reason));
-    if (status === (r.type === "veto" ? "yes" : "no")) bad.push(m.because(r.text, reason || m.noEvidence));
-  }
-  for (const d of DIMS) {
-    const { score, reason } = a.dims[d.id];
-    if (score === null || std.weights[d.id] < 3) continue;
-    if (score === 4) good.push(m.because(m.strong(t.dims[d.id].name), reason));
-    if (score <= 1) bad.push(m.because(m.weak(t.dims[d.id].name), reason));
-  }
-  const rank = (r: Requirement) => (a.reqs[r.id].status === "unknown" ? 0 : 1);
-  const asks = reqs
-    .filter((r) => a.reqs[r.id].ask || (r.type === "must" && a.reqs[r.id].status === "unknown"))
-    .sort((x, y) => rank(x) - rank(y))
-    .map((r) => a.reqs[r.id].ask || m.askFallback(r.text));
-  const basis = o.failed.length ? m.failedOn(o.failed.map((r) => r.text))
-    : o.verdict === "no" ? m.lowScore
-      : o.unknown.length ? m.checkFirst(o.unknown.map((r) => r.text))
-        : o.coverage < 0.6 ? m.thin
-          : o.verdict === "yes" ? m.passed : m.middling;
-
-  return (
-    <div className="detail">
-      <Rise className={`panel verdict ${VERDICT_CLS[o.verdict]}`}>
-        <div className="verdict-in">
-          <Ring value={o.value} size={132} tone={VERDICT_CLS[o.verdict]} />
-          <div className="stack tight">
-            <div className="row"><h2 className="person">{c.name}</h2><Tag cls={`${VERDICT_CLS[o.verdict]} lg`}>{t.verdicts[o.verdict]}</Tag>{c.source === "demo" && <Tag>{m.sample}</Tag>}</div>
-            <b>{basis}</b><p className="muted">{a.summary}</p>
-            {children}
-          </div>
-        </div>
-        <p className="note">{m.coverage(Math.round(o.coverage * 100))}</p>
-      </Rise>
-      <Rise delay={0.1} className="panel">
-        <h2>{m.views}</h2>
-        <div className="grid3">
-          {views.map((v) => (
-            <div className="view" key={v.role}><Ring value={v.value} size={76} tone={VERDICT_CLS[v.verdict]} /><div><b>{t.roles[v.role]}</b><Tag cls={VERDICT_CLS[v.verdict]}>{t.verdicts[v.verdict]}</Tag></div></div>
-          ))}
-        </div>
-        {gap && <p className="gap">{gap}</p>}
-        <p className="note">{m.viewsHint}</p>
-      </Rise>
-      <Radar state={state} std={std} analysis={a} />
-      <section className="panel">
-        <div className="seg" role="group">{TABS.map((k) => <button key={k} aria-pressed={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{m.tabs[k]}</button>)}</div>
-        <Rise key={tab}>
-          {tab === "why" && (
-            <div className="grid2">
-              <div><h3 className="type-plus">{m.good}</h3><List items={good} empty={m.noGood} cls="yes" /></div>
-              <div><h3 className="type-veto">{m.bad}</h3><List items={bad} empty={m.noBad} cls="no" /></div>
-            </div>
-          )}
-          {tab === "asks" && <List items={asks} empty={m.noAsks} cls="asks" />}
-          {tab === "resume" && <pre>{c.text}</pre>}
-          {tab === "evidence" && (
+          {!rows.length ? <button className="drop" disabled={reading} onClick={choose}>{reading ? <span className="waiting" role="status"><Hourglass />{m.reading}</span> : <><b>{m.drop}</b><span className="muted">{m.dropHint}</span></>}</button> : (
             <>
-              {reqs.map((r) => {
-                const x = a.reqs[r.id];
-                const [text, cls] = reqTag(r, x.status, t);
-                return (
-                  <div className="item" key={r.id}>
-                    <div className="row between"><span>{r.text} <span className="note">{t.types[r.type]}</span></span><Tag cls={cls}>{text}</Tag></div>
-                    {x.quote && <blockquote>{x.quote}</blockquote>}
-                  </div>
-                );
-              })}
-              <h3 className="sub">{m.scores}</h3>
-              {DIMS.map((d) => {
-                const x = a.dims[d.id];
-                return (
-                  <div className="item" key={d.id}>
-                    <div className="row between"><span>{t.dims[d.id].name} <span className="note">{m.weight(std.weights[d.id])}</span></span><Tag>{x.score === null ? m.unknown : `${x.score} / 4`}</Tag></div>
-                    {x.quote && <blockquote>{x.quote}</blockquote>}
-                  </div>
-                );
-              })}
+              <div className="row picks">
+                {pending.length > 0 && <label className="tick"><input type="checkbox" checked={chosen.length === pending.length} disabled={running} onChange={(e) => pickTodo(e.target.checked)} />{m.pickTodo(pending.length)}</label>}
+                {done.length > 1 && <label className="tick"><input type="checkbox" checked={allDone} disabled={running} onChange={(e) => pickDone(e.target.checked)} />{m.pickDone(shown.filter((x) => x.r).length, PICK_MAX)}</label>}
+                {rows.some((x) => x.r) && <Seg label={m.filter} value={filter} onChange={setFilter} options={[["all", m.all], ...(["high", "mid", "low"] as const).map((v): [Band, string] => [v, `${t.bands[v]} ${rows.filter((x) => x.r && bandOf(x.r.overall.value) === v).length}`])]} />}
+              </div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col"><span className="sr-only">{m.cols.pick}</span></th>
+                      <th scope="col">{m.cols.name}</th>
+                      <th scope="col">{m.cols.education}</th>
+                      <th scope="col" aria-sort={down ? "descending" : "ascending"}><button title={m.sortBy} onClick={() => setDown(!down)}>{m.cols.score} {down ? "↓" : "↑"}</button></th>
+                      <th scope="col">{m.cols.verdict}</th><th scope="col">{m.cols.top}</th><th scope="col">{m.cols.worry}</th><th scope="col" className="act">{m.cols.act}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map(({ c, r }) => {
+                      const on = picks.includes(c.id);
+                      const full = Boolean(r) && !on && picked.length >= PICK_MAX;
+                      return (
+                        <tr key={c.id} className={on ? "on" : ""}>
+                          <td><input type="checkbox" aria-label={m.pickOne(c.name)} title={full ? m.pickMax : undefined} checked={on} disabled={full || running} onChange={() => pick(c.id)} /></td>
+                          <th scope="row" className="name" title={c.name}>{c.name}</th>
+                          <td>{r && <EducationCell list={c.analysis!.education} />}</td>
+                          <td>{r && <Score value={r.overall.value} />}</td>
+                          <td>{status(c, r)}{r && c.analysis?.risks && c.analysis.risks.length > 0 && <small className="risk-line"><RiskCell full risks={c.analysis.risks} /></small>}</td>
+                          <td><span className="brief">{r?.top}</span></td>
+                          <td><span className="brief">{c.error || r?.worry}</span></td>
+                          <td className="act"><button className="btn" aria-label={`${m.viewResume} ${c.name}`} onClick={() => setOpened({ id: c.id, side: "resume" })}>{m.viewResume}</button>{r ? <button className="btn strong" aria-label={`${m.view} ${c.name}`} onClick={() => setOpened({ id: c.id, side: "analysis" })}>{m.view}</button> : <button className="btn accent" disabled={running} aria-label={`${c.analysis ? m.again : m.analyzeOne} ${c.name}`} onClick={() => start(c)}>{c.analysis ? m.again : m.analyzeOne}</button>}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {!shown.length && <p className="muted">{m.noMatch}</p>}
+              </div>
             </>
           )}
-        </Rise>
-      </section>
+        </>
+      )}
+      {open && (
+        <CandidateDialog key={open.id} c={open} side={opened!.side} {...{ state, std, running }} onSide={(side) => setOpened({ id: open.id, side })} onClose={() => setOpened(null)}
+          onAnalyze={() => start(open)} onRemove={() => void remove(open)} onEducation={(list) => setEducation(open, list)} />
+      )}
+      {bar}
     </div>
   );
 }

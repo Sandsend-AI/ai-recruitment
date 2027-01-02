@@ -1,40 +1,42 @@
 // Fictional sample data. Analyses are prewritten, keyed by requirement text.
 import type { Demo } from "./index";
 
-const job = {
+const job: Demo["job"] = {
   title: '华东区销售负责人',
-  context: '公司做工厂设备管理软件，华东区现有 6 名销售，去年完成目标的 70%。',
+  jd: `岗位职责：
+1. 负责华东区工厂设备管理软件的销售，带领现有 6 人团队完成年度目标
+2. 开拓制造业大客户
+
+任职要求：
+1. 3 年以上 B2B 销售经验
+2. 直接带过 5 人以上销售团队
+3. 有软件行业背景优先`,
+  needs: [
+    { type: 'must', text: '3 年以上 B2B 销售经验' },
+    { type: 'must', text: '直接带过 5 人以上销售团队' },
+    { type: 'plus', text: '有软件行业背景' },
+  ],
+  budget: 35, weeks: 4,
 };
 
-const forms: Demo["forms"] = {
-  boss: {
-    goal: '半年内打开华东制造业大客户，先签下 3 家标杆客户。',
-    weights: { skill: 3, industry: 4, team: 2, network: 5, collab: 2, drive: 5, learn: 3, stable: 1 },
-    must: '有制造业客户资源\n有千万级大单的成交经验',
-    plus: '有冲劲，能扛事',
-    veto: '只做管理，不愿亲自见客户',
-    budget: 35, weeks: 2, submitted: true,
-  },
-  hr: {
-    goal: '找到能稳定做两年以上的人，减少这个岗位反复换人。',
-    weights: { skill: 3, industry: 3, team: 3, network: 2, collab: 4, drive: 3, learn: 3, stable: 5 },
-    must: '3 年以上 B2B 销售经验\n最近 5 年换工作不超过 2 次',
-    plus: '有软件行业背景',
-    veto: '',
-    budget: 28, weeks: 6, submitted: true,
-  },
-  manager: {
-    goal: '把现有 6 人团队带起来，建立稳定的销售过程管理。',
-    weights: { skill: 5, industry: 3, team: 5, network: 2, collab: 4, drive: 4, learn: 3, stable: 3 },
-    must: '3 年以上 B2B 销售经验\n直接带过 5 人以上销售团队\n做过销售预测和漏斗管理',
-    plus: '有软件行业背景',
-    veto: '',
-    budget: 35, weeks: 4, submitted: true,
-  },
-};
+const items: Demo["items"] = [
+  { dim: "stable" },
+  { dim: "skill" },
+  { type: "must", text: "有制造业客户资源" },
+  { type: "must", text: "最近 5 年换工作不超过 2 次" },
+  { dim: "team" },
+  { dim: "network" },
+  { dim: "collab" },
+  { type: "must", text: "做过销售预测和漏斗管理" },
+  { type: "must", text: "有千万级大单的成交经验" },
+  { dim: "drive" },
+  { type: "plus", text: "有冲劲，能扛事" },
+  { type: "veto", text: "只做管理，不愿亲自见客户" },
+];
 
 const zhou = `周明远（虚构候选人）
 求职意向：销售负责人
+出生年月：1995.03
 
 2024.06 - 至今  恒拓自动化  大客户总监
 独立负责长三角汽车零部件客户，无直属下属
@@ -48,10 +50,13 @@ const zhou = `周明远（虚构候选人）
 负责苏州、无锡工厂客户，从设备销售转向方案销售
 
 2017.07 - 2021.09  远桥轴承  销售代表
-负责 B2B 渠道和终端工厂客户`;
+负责 B2B 渠道和终端工厂客户
+
+2013.09 - 2017.06  苏州大学  机械工程  本科（全日制）`;
 
 const lin = `林若溪（虚构候选人）
 求职意向：区域销售负责人
+出生年月：1994.05
 
 2020.04 - 至今  云栈软件  华东区销售经理
 带领 8 人销售团队，其中 5 人由本人招聘和培养
@@ -63,10 +68,13 @@ const lin = `林若溪（虚构候选人）
 
 2016.07 - 2020.03  易联科技  客户经理
 从零学习 ERP 产品，入职第二年成为部门销售第二名
-个人最大单笔合同 380 万元`;
+个人最大单笔合同 380 万元
+
+2012.09 - 2016.06  东南大学  工商管理  本科（全日制）`;
 
 const chen = `陈一帆（虚构候选人）
 求职意向：销售总监
+出生年月：1996.01
 
 2021.05 - 至今  博越智能  销售总监
 全面负责公司销售工作，业绩增长显著
@@ -75,7 +83,9 @@ const chen = `陈一帆（虚构候选人）
 
 2018.03 - 2021.04  信泽软件  销售经理
 负责中小企业软件销售，完成公司下达的任务
-由教育行业转入企业软件行业，3 个月内独立签单`;
+由教育行业转入企业软件行业，3 个月内独立签单
+
+2014.09 - 2018.06  滨江理工大学（虚构）  市场营销  本科（全日制）`;
 
 const d = (score: number, quote: string, reason: string) => ({ score, quote, reason });
 const r = (status: string, quote: string, reason: string, ask: string) => ({ status, quote, reason, ask });
@@ -85,7 +95,10 @@ const candidates: Demo["candidates"] = [
   {
     name: '周明远', text: zhou,
     analysis: {
-      summary: '个人开拓大客户的能力突出，制造业资源扎实。但一直是独立作战，没有带团队的经历，近几年换工作也比较频繁。',
+      info: {}, periods: [{ kind: "work", name: "恒拓自动化", title: "大客户总监", start: "2024-06", end: "now" }, { kind: "work", name: "启衡工业设备", title: "高级销售经理", start: "2023-03", end: "2024-05" }, { kind: "work", name: "诺川机电", title: "销售经理", start: "2021-10", end: "2023-02" }, { kind: "work", name: "远桥轴承", title: "销售代表", start: "2017-07", end: "2021-09" }, { kind: "study", name: "苏州大学", title: "机械工程", start: "2013-09", end: "2017-06" }],
+        risks: [{ kind: "claim", text: "没有下属，一年个人签约 2300 万元，金额较高，需要核实个人贡献", quote: "2025 年个人签约 2300 万元", ask: "这些合同里，哪些是您独立谈下来的？能提供业绩证明吗？" }],
+        education: [{ school: "苏州大学", official: "苏州大学", major: "机械工程", degree: "bachelor", mode: "full", level: "211", batch: "first", reason: "211 高校，该专业通常按一本招生" }],
+        summary: '个人开拓大客户的能力突出，制造业资源扎实。但一直是独立作战，没有带团队的经历，近几年换工作也比较频繁。',
       dims: {
         skill: d(3, '从设备销售转向方案销售', '具备方案型销售经验，但过程管理方法没有体现'),
         industry: d(4, '独立负责长三角汽车零部件客户', '一直服务制造业客户'),
@@ -111,7 +124,10 @@ const candidates: Demo["candidates"] = [
   {
     name: '林若溪', text: lin,
     analysis: {
-      summary: '带团队和销售过程管理经验完整，任职稳定。短板是制造业客户占比不高，也没有千万级合同记录。',
+      info: {}, periods: [{ kind: "work", name: "云栈软件", title: "华东区销售经理", start: "2020-04", end: "now" }, { kind: "work", name: "易联科技", title: "客户经理", start: "2016-07", end: "2020-03" }, { kind: "study", name: "东南大学", title: "工商管理", start: "2012-09", end: "2016-06" }],
+        risks: [],
+        education: [{ school: "东南大学", official: "东南大学", major: "工商管理", degree: "bachelor", mode: "full", level: "985", batch: "first", reason: "985 高校，该专业通常按一本招生" }],
+        summary: '带团队和销售过程管理经验完整，任职稳定。短板是制造业客户占比不高，也没有千万级合同记录。',
       dims: {
         skill: d(4, '建立每周漏斗复盘和月度销售预测机制', '有成体系的方法和量化结果'),
         industry: d(2, '制造业客户约占三成', '接触过制造业，但不是主要客户'),
@@ -138,7 +154,10 @@ const candidates: Demo["candidates"] = [
   {
     name: '陈一帆', text: chen,
     analysis: {
-      summary: '职位和行业方向相关，但简历描述笼统，缺少团队规模、合同金额和业绩数字，关键条件需要先核实。',
+      info: {}, periods: [{ kind: "work", name: "博越智能", title: "销售总监", start: "2021-05", end: "now" }, { kind: "work", name: "信泽软件", title: "销售经理", start: "2018-03", end: "2021-04" }, { kind: "study", name: "滨江理工大学", title: "市场营销", start: "2014-09", end: "2018-06" }],
+        risks: [{ kind: "vague", text: "职位是销售总监，但没有写业绩数字和团队规模", quote: "全面负责公司销售工作，业绩增长显著", ask: "业绩具体从多少增长到多少？团队有几个人？" }],
+        education: [{ school: "滨江理工大学", official: "滨江理工大学", major: "市场营销", degree: "bachelor", mode: "full", level: "first", batch: "second", reason: "学校以一本招生为主，但市场营销专业按二本批次招生" }],
+        summary: '职位和行业方向相关，但简历描述笼统，缺少团队规模、合同金额和业绩数字，关键条件需要先核实。',
       dims: {
         skill: d(2, '参与制造业数字化项目的售前与商务谈判', '有相关经历，个人贡献不清楚'),
         industry: d(3, '参与制造业数字化项目的售前与商务谈判', '行业方向接近'),
@@ -161,4 +180,4 @@ const candidates: Demo["candidates"] = [
   },
 ];
 
-export const demoZh: Demo = { job, forms, candidates };
+export const demoZh: Demo = { job, items, candidates };
