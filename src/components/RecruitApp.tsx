@@ -163,7 +163,7 @@ function App() {
   return (
     <>
       <header className="top">
-        <button className="brand" disabled={locked} aria-label={`${t.name} · ${t.ui.home}`} onClick={() => go("home")}><Logo tone="light" /><span>{t.name}</span></button>
+        <button className="brand" disabled={locked} aria-label={`${t.name} · ${t.ui.home}`} onClick={() => go("home")}><Logo tone="dark" /><span>{t.name}</span></button>
         <nav className="main-nav" aria-label={t.home.navLabel}>{tools}</nav>
         <div className="top-actions">
           {/* Data lives in browser storage, so it carries over to the other language. */}

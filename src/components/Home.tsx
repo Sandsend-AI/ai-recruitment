@@ -56,7 +56,7 @@ export function Footer({ start, onStart, onDemo, onHistory, onSettings }: { star
   return (
     <footer className="foot">
       <div className="foot-in reveal" ref={columns}>
-        <div className="foot-about"><Logo tone="dark" /><p className="slogan">{t.footer.slogan}</p><p>{t.footer.about}</p></div>
+        <div className="foot-about"><Logo tone="dark" /><p className="slogan">{t.footer.slogan}</p></div>
         <div>
           <h2>{t.footer.use}</h2>
           <ul>

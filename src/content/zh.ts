@@ -46,7 +46,6 @@ export const zh = {
   },
   footer: {
     slogan: "沙尽之处，AI 抵岸。",
-    about: "我们派驻工程师进入企业现场，把分散的数据、流程与模型，连接成真正参与判断与执行的 AI 系统——从一个值钱的业务问题开始，在真实数据上交付，并对结果负责。",
     use: "使用", company: "沙尘彼岸", rights: "沙尘彼岸 Sandsend",
   },
   site: { label: "公司官网", href: "https://www.sandsend.ai/" },
@@ -99,7 +98,7 @@ export const zh = {
     good: "优势", noGood: "简历里暂时没有明确依据", bad: "顾虑", noBad: "没有发现明确不符合的地方",
     strong: (dim: string) => `${dim}突出`, weak: (dim: string) => `${dim}偏弱`,
     asks: "面试时可以问什么", noAsks: "没有需要额外核实的问题", askFallback: (req: string) => `请举例说明：${req}`,
-    radar: "能力与期望对比", radarHint: "金色是候选人的能力，满分 4 分；虚线是您的看重程度，越靠外越强、越看重。没有金点的能力，表示简历没提到。", radarPlain: "金色是候选人的能力，满分 4 分，越靠外越强。没有金点的能力，表示简历没提到。",
+    radar: "能力与期望对比", radarHint: "青色是候选人的能力，满分 4 分；虚线是您的看重程度，越靠外越强、越看重。没有青色圆点的能力，表示简历没提到。", radarPlain: "青色是候选人的能力，满分 4 分，越靠外越强。没有青色圆点的能力，表示简历没提到。",
     resume: "简历原文", outOf: (n: number) => `${n} / 4`,
   },
   education: {

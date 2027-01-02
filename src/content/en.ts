@@ -46,7 +46,6 @@ export const en: Copy = {
   },
   footer: {
     slogan: "Where the sands end, AI lands.",
-    about: "We embed engineers inside your enterprise and connect scattered data, processes and models into AI systems that genuinely take part in judgment and execution — starting from one business problem worth solving, delivered on real data, and accountable for the outcome.",
     use: "Use", company: "Sandsend", rights: "Sandsend",
   },
   site: { label: "Company website", href: "https://www.sandsend.ai/en" },
@@ -99,7 +98,7 @@ export const en: Copy = {
     good: "Strengths", noGood: "No clear evidence in the resume yet", bad: "Concerns", noBad: "No clear mismatch found",
     strong: (dim) => `Strong: ${dim}`, weak: (dim) => `Weak: ${dim}`,
     asks: "What you could ask in the interview", noAsks: "Nothing else to verify", askFallback: (req) => `Please give an example: ${req}`,
-    radar: "Abilities and expectations", radarHint: "Gold is the candidate, out of 4; the dashed line is how much you care. Further out means stronger or more important. No gold dot means the resume does not mention it.", radarPlain: "Gold is the candidate, out of 4; further out means stronger. No gold dot means the resume does not mention it.",
+    radar: "Abilities and expectations", radarHint: "Cyan is the candidate, out of 4; the dashed line is how much you care. Further out means stronger or more important. No cyan dot means the resume does not mention it.", radarPlain: "Cyan is the candidate, out of 4; further out means stronger. No cyan dot means the resume does not mention it.",
     resume: "Resume text", outOf: (n) => `${n} / 4`,
   },
   education: {
