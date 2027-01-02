@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
+import { useSlide } from "./useSlide";
 
 export interface SortRow { id: string; name: string; detail?: React.ReactNode; control?: React.ReactNode }
 interface Drag { id: string; from: number; to: number; dy: number; height: number }
@@ -11,6 +12,7 @@ interface Drag { id: string; from: number; to: number; dy: number; height: numbe
 export function SortList({ rows, onChange, onRemove }: { rows: SortRow[]; onChange: (ids: string[]) => void; onRemove: (id: string) => void }) {
   const t = useCopy();
   const list = useRef<HTMLOListElement>(null);
+  const snap = useSlide(list);
   const start = useRef({ y: 0, tops: [] as number[] });
   const [drag, setDrag] = useState<Drag | null>(null);
   const [said, setSaid] = useState("");
@@ -19,6 +21,7 @@ export function SortList({ rows, onChange, onRemove }: { rows: SortRow[]; onChan
   const move = (id: string, to: number) => {
     const next = rows.map((x) => x.id).filter((x) => x !== id);
     next.splice(to, 0, id);
+    snap();
     onChange(next);
     setSaid(t.sort.moved(rows.find((x) => x.id === id)!.name, to + 1));
   };
@@ -74,7 +77,7 @@ export function SortList({ rows, onChange, onRemove }: { rows: SortRow[]; onChan
             {(["up", "down"] as const).map((dir) => (
               <button key={dir} type="button" className="icon" data-dir={dir} disabled={dir === "up" ? i === 0 : i === rows.length - 1} aria-label={t.sort[dir](name)} onClick={() => step(id, i, dir)}>{dir === "up" ? "↑" : "↓"}</button>
             ))}
-            <button type="button" className="icon" aria-label={t.form.remove(name)} title={t.ui.remove} onClick={() => onRemove(id)}>×</button>
+            <button type="button" className="icon" aria-label={t.form.remove(name)} title={t.ui.remove} onClick={() => { snap(); onRemove(id); }}>×</button>
           </li>
         ))}
       </ol>

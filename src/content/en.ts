@@ -9,6 +9,7 @@ export const en: Copy = {
   title: "AI Hiring Assistant · Sandsend",
   description: "Put your requirements in order of importance, then analyze every resume against the same standard.",
   lang: { label: "中文", href: "/", hrefLang: "zh-CN", aria: "切换到中文" },
+  root: "/en",
   aiLanguage: "English",
   dims: {
     skill: { name: "Job skills", hint: "Skills and methods the role needs" },
@@ -23,17 +24,30 @@ export const en: Copy = {
   types: { must: "Must have", plus: "Nice to have", veto: "Deal-breaker" },
   bands: { high: "High", mid: "Medium", low: "Low" },
   nav: {
-    steps: ["Job", "Requirements", "Candidates"], stepsLabel: "Hiring steps", history: "History",
-    demo: "Open sample", import: "Import", export: "Export", clear: "Clear this job", settings: "Set up AI",
+    steps: ["Job", "Requirements", "Candidates"], stepsLabel: "Hiring steps", home: "Home", history: "History",
+    demo: "View sample", import: "Import a hiring file", importHint: "Restore an exported job, requirements and resumes", export: "Export this job", exportHint: "Save the job, requirements and resumes as one file", clear: "Clear this job", settings: "AI settings",
   },
   home: {
-    title: ["Agree on the requirements.", "Assess every candidate the same way."],
-    start: "New job", resume: "Continue hiring",
+    badge: "AI resume analysis",
+    title: ["Agree on the requirements.", "Assess everyone ", "the same way."],
+    start: "New job", resume: "Continue hiring", navLabel: "Main",
     intro: [
       ["Set the requirements", "Paste the job requirements, add your own, and put them in order of importance."],
       ["Analyze resumes", "AI checks each requirement and gives a score, a result and the evidence, plus the level of the school and major and a risk check."],
       ["Compare candidates", "Compare 2 to 6 people at once. Every result is saved to History."],
     ],
+  },
+  sample: {
+    title: "Sample hiring process", note: "The job and candidates are fictional. Nothing you entered will change.", stepsLabel: "Sample steps", prev: "Back", next: "Next",
+    steps: [
+      ["Job", "Paste the job requirements"], ["Requirements", "Add your own requirements, most important first"],
+      ["Analysis", "AI checks each resume against the requirements"], ["Comparison", "Compare candidates side by side"],
+    ],
+  },
+  footer: {
+    slogan: "Where the sands end, AI lands.",
+    about: "We embed engineers inside your enterprise and connect scattered data, processes and models into AI systems that genuinely take part in judgment and execution — starting from one business problem worth solving, delivered on real data, and accountable for the outcome.",
+    use: "Use", company: "Sandsend", rights: "Sandsend",
   },
   site: { label: "Company website", href: "https://www.sandsend.ai/en" },
   salary: {
@@ -42,8 +56,7 @@ export const en: Copy = {
   },
   weeksText: (n) => `start within ${n} ${n === 1 ? "week" : "weeks"}`,
   ui: {
-    step: (n) => `Step ${n} of 3`, home: "Back to home", more: "More", note: "Note", close: "Close", cancel: "Cancel", remove: "Delete",
-    aiOff: "Set up AI", aiOn: "AI set up",
+    step: (n) => `Step ${n} of 3`, home: "Back to home", more: "More", loading: "Loading", note: "Note", close: "Close", cancel: "Cancel", remove: "Delete",
   },
   sort: {
     up: (name) => `Move “${name}” up`, down: (name) => `Move “${name}” down`,
@@ -60,15 +73,15 @@ export const en: Copy = {
   },
   form: {
     title: "Your requirements for candidates", backJob: "Back: job", doing: "Fill in your requirements",
-    order: "Order of importance", orderHint: "Drag what matters most to the top.", empty: "Nothing here yet. Pick from the side, or write your own.", skip: "Skip if there is nothing.",
-    add: "Add your own requirements", write: "Write your own", writeHint: "e.g. Can travel every month", addButton: "Add", pick: "Common requirements, click to add", allPicked: "All common requirements are added.",
+    order: "Order of importance", orderHint: "Drag to reorder", empty: "Nothing here yet. Pick from the side, or write your own.", skip: "Skip if there is nothing.",
+    add: "Add your own requirements", write: "Write your own", writeHint: "e.g. Can travel every month", addButton: "Add", pick: "Click to add to the list on the left", allPicked: "All common requirements are added.",
     remove: (name) => `Delete “${name}”`, toResumes: "Next: add resumes", toPeople: "Next: view candidates",
   },
   match: {
     title: (job) => `Candidates for ${job}`,
     drop: "Drop resumes here, or click to choose", dropHint: "PDF, Word (docx) or TXT, several at once", add: "Add resumes", back: "Back: requirements",
     doAdd: "Add candidates' resumes", doAddMore: "Add one more resume to compare", doAnalyze: (n) => `${resumes(n)} not analyzed. Tick some, or analyze them all`, doPicked: (n) => `${resumes(n)} ticked`, doCompare: (n) => `${n} selected`,
-    guideSetup: "Enter your API key before analyzing new resumes", setup: "Set up AI", analyzeN: (n) => `Analyze all ${n}`, analyzePicked: (n) => `Analyze ${n} ticked`, analyzeOne: "Analyze", pickTodo: (n) => `Select all not analyzed (${n})`, pickDone: (n, max) => (n > max ? `Tick the top ${max} to compare` : `Select all analyzed (${n})`), analyzing: (n) => `Analyzing, ${n} to go`,
+    guideSetup: "Enter your API key before analyzing new resumes", setup: "AI settings", analyzeN: (n) => `Analyze all ${n}`, analyzePicked: (n) => `Analyze ${n} ticked`, analyzeOne: "Analyze", pickTodo: (n) => `Select all not analyzed (${n})`, pickDone: (n, max) => (n > max ? `Tick the top ${max} to compare` : `Select all analyzed (${n})`), analyzing: (n) => `Analyzing, ${n} to go`,
     reading: "Reading the resumes…",
     busy: "Analyzing", failed: "Failed", stale: "New requirement, analyze again", todo: "Not analyzed",
     cols: { pick: "Select", name: "Name", education: "Education", score: "Score", verdict: "Result", top: "Top strength", worry: "Main concern", act: "Actions" },
@@ -119,7 +132,7 @@ export const en: Copy = {
     same: "No differences between these candidates.", basis: "The jobs or requirements differ, so these scores cannot be compared directly.", item: "Item",
   },
   history: {
-    title: "History", empty: "Resumes you analyze are saved here automatically.", noMatch: "No records found.", search: "Search by name", job: "Job", allJobs: "All jobs", time: "Analyzed", back: "Back to hiring",
+    title: "History", empty: "Resumes you analyze are saved here automatically.", noMatch: "No records found.", search: "Search by name", job: "Job", allJobs: "All jobs", time: "Analyzed",
     clear: "Clear history", deleteOne: (name) => `Delete this record for ${name}`, loadFailed: "Could not read the history. Check whether the browser is in private mode", saveFailed: "The analysis is done, but it could not be saved to history",
   },
   settings: {
@@ -129,10 +142,9 @@ export const en: Copy = {
     connecting: "Connecting…", connected: "Connected", test: "Test connection", save: "Save",
   },
   ask: {
-    demo: { text: "The sample will replace the current job and resumes.", action: "Open sample" },
-    clear: { text: "The current job, requirements and resumes will be deleted from this computer. This cannot be undone. History is kept.", action: "Clear this job" },
+    clear: { text: "The current job, requirements, added resumes and results will be cleared from this site. This cannot be undone. The original resume files on your computer are not affected, and History is kept.", action: "Clear this job" },
     import: { text: "Importing will replace the current job and resumes.", action: "Import and replace" },
-    remove: (name) => ({ text: `The resume and result for ${name} will be deleted. History is kept.`, action: "Delete resume" }),
+    remove: (name) => ({ text: `The resume and result for ${name} will be removed from this site. The original file on your computer is not affected, and History is kept.`, action: "Delete resume" }),
     record: (name) => ({ text: `This history record for ${name} will be deleted. This cannot be undone.`, action: "Delete record" }),
     history: { text: "History for every job will be deleted. This cannot be undone.", action: "Clear history" },
   },
@@ -140,7 +152,7 @@ export const en: Copy = {
     needJob: "Enter the job title", splitOffline: (why) => `AI could not read this, so each line counts as one requirement. ${why}`, needAny: "Fill in the job requirements or add a requirement first",
     filesRead: (n) => `${resumes(n)} added`, fileError: (file, error) => `${file}: ${error}`,
     storageFull: "Browser storage is full. Export first, then delete some resumes",
-    demoLoaded: "This is a fictional sample", imported: "Imported. Resumes need to be analyzed again", upgraded: "Your earlier entries were kept. Check the order; resumes need to be analyzed again",
+    imported: "Imported. Resumes need to be analyzed again", upgraded: "Your earlier entries were kept. Check the order; resumes need to be analyzed again",
     exportEmpty: "Nothing to export yet",
     importForeign: "Import failed: this is not a hiring file exported from this tool", importBroken: "Import failed: the file is not valid", settingsSaved: "AI settings saved", unnamed: "Untitled",
     projectFile: (job) => `ai-hiring-assistant-${job || "untitled"}.json`,

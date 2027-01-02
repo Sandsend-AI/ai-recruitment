@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { demos, type Copy } from "@/content";
+import { demos, type Copy, type Demo } from "@/content";
 import { useCopy } from "@/content/CopyProvider";
 import { analysisMessages, bandOf, buildReport, cleanAnalysis, isStale, newId, termText, toColumn, toRecord, type Candidate, type Report, type Standard, type State, type Band } from "@/lib/core";
 import { keepEdits, type Education } from "@/lib/education";
@@ -22,11 +22,14 @@ interface Props extends StepProps {
   onBack: () => void;
 }
 
+/** Prewritten results are keyed by requirement text; the rest of the app uses ids. */
+export const sampleRaw = ({ analysis }: Demo["candidates"][number], std: Standard) => ({ ...analysis, reqs: Object.fromEntries(std.requirements.map((r) => [r.id, analysis.reqs[r.text]])) });
+
 async function analyzeOne(c: Candidate, state: State, std: Standard, settings: Settings, t: Copy) {
   // Without a key, samples use prewritten results. Search both locales: the page language may have changed since loading.
   const sample = !settings.key && c.demo ? Object.values(demos).flatMap((x) => x.candidates).find((d) => d.name === c.demo) : undefined;
   const raw = sample
-    ? { ...sample.analysis, reqs: Object.fromEntries(std.requirements.map((r) => [r.id, sample.analysis.reqs[r.text]])) }
+    ? sampleRaw(sample, std)
     : await chat(settings, analysisMessages(state, splitOrders(c.text).clean, t), t);
   return { name: (!sample && cleanName(raw?.info?.name, c.text)) || c.name, analysis: cleanAnalysis(raw, std, c.text, c.hidden), source: sample ? "demo" as const : "ai" as const, error: "" };
 }

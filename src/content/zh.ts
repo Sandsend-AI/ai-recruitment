@@ -8,6 +8,7 @@ export const zh = {
   title: "AI招聘助手 · 沙尘彼岸",
   description: "把您对候选人的要求按重要程度排序，再用同一个标准分析简历。",
   lang: { label: "EN", href: "/en", hrefLang: "en", aria: "Switch to English" },
+  root: "/",
   aiLanguage: "简体中文",
   dims: {
     skill: { name: "专业能力", hint: "岗位所需的专业技能和方法" },
@@ -22,17 +23,31 @@ export const zh = {
   types: { must: "必须有", plus: "加分项", veto: "不能接受" } as Record<NeedType, string>,
   bands: { high: "高分", mid: "中等", low: "低分" } as Record<Band, string>,
   nav: {
-    steps: ["岗位", "要求", "候选人"], stepsLabel: "招聘步骤", history: "历史记录",
-    demo: "打开示例", import: "导入", export: "导出", clear: "清空当前招聘", settings: "设置 AI",
+    steps: ["岗位", "要求", "候选人"], stepsLabel: "招聘步骤", home: "首页", history: "历史记录",
+    demo: "查看示例", import: "导入招聘文件", importHint: "恢复之前导出的岗位、要求和简历", export: "导出当前招聘", exportHint: "把岗位、要求和简历存成一个文件", clear: "清空当前招聘", settings: "智能配置",
   },
   home: {
-    title: ["明确用人要求，", "统一评估候选人。"],
-    start: "新建招聘", resume: "继续招聘",
+    badge: "AI 简历分析",
+    // First line, then the two tones of the second line.
+    title: ["明确用人要求，", "统一评估", "候选人。"],
+    start: "新建招聘", resume: "继续招聘", navLabel: "主导航",
     intro: [
       ["填写要求", "粘贴岗位要求，再添加您的个性化要求，按重要程度排序。"],
       ["分析简历", "AI 逐条对照要求，给出评分、结论和简历依据，并判断学历层次、核查简历风险。"],
       ["横向对比", "一次对比 2 到 6 人，分析结果自动存入历史记录。"],
     ],
+  },
+  sample: {
+    title: "招聘流程示例", note: "岗位和候选人都是虚构的，不会影响您已填写的内容。", stepsLabel: "示例步骤", prev: "上一步", next: "下一步",
+    steps: [
+      ["岗位", "粘贴岗位要求"], ["要求", "添加您的个性化要求，越重要越靠前"],
+      ["分析", "AI 对照要求逐份分析简历"], ["对比", "把候选人放在一起，逐条对比"],
+    ],
+  },
+  footer: {
+    slogan: "沙尽之处，AI 抵岸。",
+    about: "我们派驻工程师进入企业现场，把分散的数据、流程与模型，连接成真正参与判断与执行的 AI 系统——从一个值钱的业务问题开始，在真实数据上交付，并对结果负责。",
+    use: "使用", company: "沙尘彼岸", rights: "上海沙尘彼岸科技有限公司",
   },
   site: { label: "公司官网", href: "https://www.sandsend.ai/" },
   // Salaries are stored in thousands of CNY; each language shows and edits its own natural unit.
@@ -41,8 +56,7 @@ export const zh = {
   },
   weeksText: (n: number) => `${n} 周内到岗`,
   ui: {
-    step: (n: number) => `第 ${n} 步，共 3 步`, home: "返回首页", more: "更多", note: "说明", close: "关闭", cancel: "取消", remove: "删除",
-    aiOff: "设置 AI", aiOn: "AI 已设置",
+    step: (n: number) => `第 ${n} 步，共 3 步`, home: "返回首页", more: "更多", loading: "加载中", note: "说明", close: "关闭", cancel: "取消", remove: "删除",
   },
   sort: {
     up: (name: string) => `把“${name}”往前移`, down: (name: string) => `把“${name}”往后移`,
@@ -59,15 +73,15 @@ export const zh = {
   },
   form: {
     title: "您对候选人的要求", backJob: "上一步：岗位", doing: "填写您对候选人的要求",
-    order: "重要程度", orderHint: "越重要越往上拖。", empty: "还没有内容。从旁边选，或者自己写一条。", skip: "没有个性化要求可以跳过。",
-    add: "添加您的个性化要求", write: "自己写一条", writeHint: "例如：能接受每月出差", addButton: "添加", pick: "常用要求，点一下就能添加", allPicked: "常用要求都添加了。",
+    order: "重要程度", orderHint: "可拖动排序", empty: "还没有内容。从旁边选，或者自己写一条。", skip: "没有个性化要求可以跳过。",
+    add: "添加您的个性化要求", write: "自己写一条", writeHint: "例如：能接受每月出差", addButton: "添加", pick: "点击添加到左侧", allPicked: "常用要求都添加了。",
     remove: (name: string) => `删除“${name}”`, toResumes: "下一步：添加简历", toPeople: "下一步：查看候选人",
   },
   match: {
     title: (job: string) => `${job}的候选人`,
     drop: "把简历拖到这里，或点击选择", dropHint: "PDF、Word（docx）、TXT，可以一次选多份", add: "添加简历", back: "上一步：要求",
     doAdd: "添加候选人的简历", doAddMore: "再添加一份简历，就可以横向对比", doAnalyze: (n: number) => `还有 ${n} 份待分析，可以勾选几份，也可以全部分析`, doPicked: (n: number) => `已勾选 ${n} 份待分析的简历`, doCompare: (n: number) => `已勾选 ${n} 人`,
-    guideSetup: "分析新简历前，先填写 API Key", setup: "设置 AI", analyzeN: (n: number) => `分析全部 ${n} 份`, analyzePicked: (n: number) => `分析勾选的 ${n} 份`, analyzeOne: "分析简历", pickTodo: (n: number) => `全选待分析的简历（${n} 份）`, pickDone: (n: number, max: number) => (n > max ? `勾选评分最高的 ${max} 份来对比` : `全选已分析的简历（${n} 份）`), analyzing: (n: number) => `正在分析，还剩 ${n} 份`,
+    guideSetup: "分析新简历前，先填写 API Key", setup: "智能配置", analyzeN: (n: number) => `分析全部 ${n} 份`, analyzePicked: (n: number) => `分析勾选的 ${n} 份`, analyzeOne: "分析简历", pickTodo: (n: number) => `全选待分析的简历（${n} 份）`, pickDone: (n: number, max: number) => (n > max ? `勾选评分最高的 ${max} 份来对比` : `全选已分析的简历（${n} 份）`), analyzing: (n: number) => `正在分析，还剩 ${n} 份`,
     reading: "正在读取简历…",
     busy: "分析中", failed: "分析失败", stale: "添加了要求，需重新分析", todo: "待分析",
     cols: { pick: "勾选", name: "姓名", education: "学历", score: "评分", verdict: "结论", top: "最大优势", worry: "主要顾虑", act: "操作" },
@@ -118,7 +132,7 @@ export const zh = {
     same: "这几位在各项上没有差异。", basis: "岗位或要求不同，评分不能直接对比。", item: "对比项",
   },
   history: {
-    title: "历史记录", empty: "分析过的简历会自动存在这里。", noMatch: "没有找到记录。", search: "搜索姓名", job: "岗位", allJobs: "全部岗位", time: "分析时间", back: "返回招聘",
+    title: "历史记录", empty: "分析过的简历会自动存在这里。", noMatch: "没有找到记录。", search: "搜索姓名", job: "岗位", allJobs: "全部岗位", time: "分析时间",
     clear: "清空历史记录", deleteOne: (name: string) => `删除${name}的这条记录`, loadFailed: "历史记录读取失败，请检查浏览器是否开启了无痕模式", saveFailed: "分析已完成，但没能存入历史记录",
   },
   settings: {
@@ -128,10 +142,9 @@ export const zh = {
     connecting: "正在连接…", connected: "连接成功", test: "测试连接", save: "保存",
   },
   ask: {
-    demo: { text: "打开示例会覆盖当前的岗位和简历。", action: "打开示例" },
-    clear: { text: "当前的岗位、要求和简历会从这台电脑上删除，无法恢复。历史记录会保留。", action: "清空当前招聘" },
+    clear: { text: "本网页里当前填写的岗位、要求，以及已添加的简历和分析结果会被清空，无法恢复。您电脑上的简历原文件不受影响，历史记录也会保留。", action: "清空当前招聘" },
     import: { text: "导入会覆盖当前的岗位和简历。", action: "导入并覆盖" },
-    remove: (name: string) => ({ text: `${name}的简历和分析结果会被删除，历史记录会保留。`, action: "删除简历" }),
+    remove: (name: string) => ({ text: `${name}的简历和分析结果会从本网页移除。您电脑上的简历原文件不受影响，历史记录也会保留。`, action: "删除简历" }),
     record: (name: string) => ({ text: `${name}的这条历史记录会被删除，无法恢复。`, action: "删除记录" }),
     history: { text: "所有岗位的历史记录都会被删除，无法恢复。", action: "清空历史记录" },
   },
@@ -139,16 +152,16 @@ export const zh = {
     needJob: "请填写岗位名称", splitOffline: (why: string) => `AI 没有读取成功，已改为一行算一条。${why}`, needAny: "请先填岗位要求，或者添加一条要求",
     filesRead: (n: number) => `已添加 ${n} 份简历`, fileError: (file: string, error: string) => `${file}：${error}`,
     storageFull: "浏览器存储空间不足，请先导出，再删掉一些简历",
-    demoLoaded: "这是虚构的示例", imported: "已导入，简历需要重新分析", upgraded: "已沿用之前填写的内容，请看看排序，简历需要重新分析",
+    imported: "已导入，简历需要重新分析", upgraded: "已沿用之前填写的内容，请看看排序，简历需要重新分析",
     exportEmpty: "还没有可以导出的内容",
-    importForeign: "导入失败：不是本工具导出的招聘文件", importBroken: "导入失败：文件内容不正确", settingsSaved: "AI 设置已保存", unnamed: "未命名",
+    importForeign: "导入失败：不是本工具导出的招聘文件", importBroken: "导入失败：文件内容不正确", settingsSaved: "智能配置已保存", unnamed: "未命名",
     projectFile: (job: string) => `AI招聘助手-${job || "未命名"}.json`,
   },
   err: {
     json: "AI 返回的内容不是有效的 JSON，请重试", pdfPassword: "PDF 有密码，请先解除密码", pdf: "PDF 无法读取，文件可能已损坏",
     type: "只支持 PDF、docx 和 TXT 文件", size: "文件超过 15MB", docx: "Word 文件无法读取，请确认是 docx 格式",
     scan: "几乎没有读到文字，可能是扫描件或图片简历", long: "简历文字超过 3 万字，请精简后再试",
-    url: "接口地址格式不正确", https: "接口地址必须使用 https", setup: "请先在“设置 AI”里填写 API Key 和模型名称",
+    url: "接口地址格式不正确", https: "接口地址必须使用 https", setup: "请先在“智能配置”里填写 API Key 和模型名称",
     timeout: "AI 超过 3 分钟没有响应，请重试", network: "连接不上 AI 接口：请检查网络和地址，也可能是服务商不允许网页直接调用",
     auth: "API Key 无效或没有权限", balance: "AI 账户余额不足", rate: "请求太频繁或额度已用完，请稍后再试",
     api: (status: number, detail: string) => `AI 接口报错（${status}）${detail && `：${detail}`}`, format: "AI 接口返回格式不兼容",

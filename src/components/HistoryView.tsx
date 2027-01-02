@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
 import { sameBasis, toColumn, type HistoryRecord } from "@/lib/core";
 import { clearRecords, deleteRecord, listRecords } from "@/lib/history";
@@ -8,7 +8,7 @@ import { EducationCell } from "./EducationView";
 import { Select } from "./Select";
 import { ActionBar, Hard, Score, useConfirm } from "./ui";
 
-export function HistoryView({ toast, onBack }: { toast: (message: string) => void; onBack: () => void }) {
+export function HistoryView({ toast }: { toast: (message: string) => void }) {
   const t = useCopy();
   const h = t.history;
   const m = t.match;
@@ -18,6 +18,9 @@ export function HistoryView({ toast, onBack }: { toast: (message: string) => voi
   const [query, setQuery] = useState("");
   const [picks, setPicks] = useState<string[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
+  // A closed row stays until it has folded up.
+  const [closingId, setClosingId] = useState<string | null>(null);
+  const folding = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [comparing, setComparing] = useState(false);
 
   useEffect(() => {
@@ -25,6 +28,12 @@ export function HistoryView({ toast, onBack }: { toast: (message: string) => voi
   }, [toast, h]);
   if (!records) return null;
 
+  const toggle = (id: string) => {
+    clearTimeout(folding.current);
+    setClosingId(openId);
+    setOpenId(openId === id ? null : id);
+    folding.current = setTimeout(() => setClosingId(null), 280);
+  };
   const jobs = [...new Set(records.map((r) => r.job))];
   const shown = records.filter((r) => (!job || r.job === job) && r.name.toLowerCase().includes(query.trim().toLowerCase()));
   // Hidden rows stay picked, so people can be compared across jobs.
@@ -65,13 +74,13 @@ export function HistoryView({ toast, onBack }: { toast: (message: string) => voi
                         <td><Score value={r.value} /></td>
                         <td><Hard {...toColumn(r)} /></td>
                         <td>{r.job}</td><td>{time(r)}</td>
-                        <td className="act"><button className="btn" aria-expanded={opened} onClick={() => setOpenId(opened ? null : r.id)}>{opened ? m.hide : m.view}</button><button className="btn quiet" aria-label={h.deleteOne(r.name)} onClick={() => remove(r)}>{t.ui.remove}</button></td>
+                        <td className="act"><button className="btn" aria-expanded={opened} onClick={() => toggle(r.id)}>{opened ? m.hide : m.view}</button><button className="btn quiet" aria-label={h.deleteOne(r.name)} onClick={() => remove(r)}>{t.ui.remove}</button></td>
                       </tr>
-                      {opened && (
-                        <tr className="opened"><td /><td colSpan={7}>
+                      {(opened || closingId === r.id) && (
+                        <tr className="opened" inert={!opened}><td /><td colSpan={7}><div className="fold"><div><div>
                           <p>{r.analysis.summary}</p>
                           <div className="pair"><section><h2>{m.good}</h2><Points items={r.good} empty={m.noGood} /></section><section><h2>{m.bad}</h2><Points items={r.bad} empty={m.noBad} /></section></div>
-                        </td></tr>
+                        </div></div></div></td></tr>
                       )}
                     </Fragment>
                   );
@@ -82,9 +91,8 @@ export function HistoryView({ toast, onBack }: { toast: (message: string) => voi
           </div>
         </>
       )}
-      {records.length > 1 ? <ActionBar back={{ label: h.back, onClick: onBack }} hint={picked.length > 1 ? undefined : m.pickHint} label={picked.length > 1 ? m.compareN(picked.length) : t.compare.title} disabled={picked.length < 2}
-        extra={picked.length > 0 && <button className="btn quiet" onClick={() => setPicks([])}>{m.unpick}</button>} onNext={() => { setComparing(true); scrollTo(0, 0); }} />
-        : <ActionBar label={h.back} onNext={onBack} />}
+      {records.length > 1 && <ActionBar hint={picked.length > 1 ? undefined : m.pickHint} label={picked.length > 1 ? m.compareN(picked.length) : t.compare.title} disabled={picked.length < 2}
+        extra={picked.length > 0 && <button className="btn quiet" onClick={() => setPicks([])}>{m.unpick}</button>} onNext={() => { setComparing(true); scrollTo(0, 0); }} />}
     </div>
   );
 }

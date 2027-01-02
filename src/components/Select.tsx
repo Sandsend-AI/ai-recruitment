@@ -14,6 +14,7 @@ export function Select<T extends string>({ label, value, options, onChange }: { 
     const box = button.current!.getBoundingClientRect();
     const height = Math.min(options.length * ROW + 10, MAX);
     const above = box.bottom + 4 + height > innerHeight && box.top > height + 4;
+    list.current!.dataset.above = String(above);
     Object.assign(list.current!.style, {
       left: `${Math.max(8, Math.min(box.left, innerWidth - box.width - 8))}px`, minWidth: `${box.width}px`,
       top: above ? "auto" : `${box.bottom + 4}px`, bottom: above ? `${innerHeight - box.top + 4}px` : "auto",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { content, type Locale } from "@/content";
 import { CopyProvider } from "@/content/CopyProvider";
+import { Preloader } from "./Preloader";
 import "@/app/globals.css";
 
 export function buildMetadata(locale: Locale): Metadata {
@@ -12,7 +13,9 @@ export function buildMetadata(locale: Locale): Metadata {
 export function Document({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   return (
     <html lang={content[locale].htmlLang}>
-      <body><CopyProvider locale={locale}>{children}</CopyProvider></body>
+      <body>
+        <CopyProvider locale={locale}><Preloader />{children}</CopyProvider>
+      </body>
     </html>
   );
 }

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useCopy } from "@/content/CopyProvider";
 import { buildStandard, DIMS, hasCriteria, isSensitive, newId, newNeed, normalize, type DimId, type NeedType, type RankItem } from "@/lib/core";
 import { Select } from "./Select";
 import { SortList } from "./SortList";
 import { ActionBar, type StepProps } from "./ui";
+import { useSlide } from "./useSlide";
 
 const TYPES: NeedType[] = ["must", "plus", "veto"];
 
@@ -15,7 +16,9 @@ export function FormStep({ state, update, toast, onNext, onBack }: StepProps & {
   const { items } = state;
   const left = DIMS.filter((id) => !items.some((x) => x.dim === id));
 
-  const edit = (fn: (items: RankItem[]) => RankItem[]) => update((s) => { s.items = fn(s.items); });
+  const chips = useRef<HTMLDivElement>(null);
+  const snap = useSlide(chips);
+  const edit = (fn: (items: RankItem[]) => RankItem[]) => { snap(); update((s) => { s.items = fn(s.items); }); };
   const addDim = (dim: DimId) => edit((all) => (all.some((x) => x.dim === dim) ? all : [...all, { id: newId(), dim }]));
   const addDraft = () => {
     const text = draft.trim();
@@ -51,8 +54,8 @@ export function FormStep({ state, update, toast, onNext, onBack }: StepProps & {
           <section>
             <h2>{f.order}</h2>
             <p className="muted">{items.length ? f.orderHint : `${f.empty}${t.htmlLang === "en" ? " " : ""}${f.skip}`}</p>
-            {items.length > 0 && <SortList rows={rows} onRemove={(id) => edit((all) => all.filter((x) => x.id !== id))}
-              onChange={(ids) => edit((all) => ids.flatMap((id) => all.find((x) => x.id === id) ?? []))} />}
+            <SortList rows={rows} onRemove={(id) => edit((all) => all.filter((x) => x.id !== id))}
+              onChange={(ids) => edit((all) => ids.flatMap((id) => all.find((x) => x.id === id) ?? []))} />
           </section>
           <section>
             <h2>{f.add}</h2>
@@ -61,7 +64,7 @@ export function FormStep({ state, update, toast, onNext, onBack }: StepProps & {
               <button className="btn">{f.addButton}</button>
             </form>
             <p className="muted">{left.length ? f.pick : f.allPicked}</p>
-            <div className="chips">{left.map((id) => <button key={id} type="button" className="btn" title={t.dims[id].hint} onClick={() => addDim(id)}>{t.dims[id].name}</button>)}</div>
+            <div className="chips" ref={chips}>{left.map((id) => <button key={id} data-id={id} type="button" className="btn" title={t.dims[id].hint} onClick={() => addDim(id)}>{t.dims[id].name}</button>)}</div>
           </section>
         </div>
       <ActionBar step={2} hint={f.doing} back={{ label: f.backJob, onClick: () => leave(onBack) }}
